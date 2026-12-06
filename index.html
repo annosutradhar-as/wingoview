@@ -17,7 +17,7 @@
     <!-- LEFT COLUMN -->
     <div class="sidebar" id="leftSidebar">
         <div class="top-left-controls">
-            <div class="brand-logo">Wingo<span>View</span></div>
+            <div class="brand-logo" onclick="location.reload();">Wingo<span>View</span></div>
             <div class="timer-box" id="timerDisplay" title="Timer Countdown">00:00</div>
         </div>
 		
@@ -110,7 +110,8 @@
             <div class="card" style="margin-top: 5px; margin-bottom: 5px;">
                 <div class="stat-row"><span style="font-weight: bold;">Overall Statistics Entry:</span><b id="statsAveragePrediction" style="background: #2563eb; color: #fff; padding: 2px 7px; border-radius: 4px; cursor: pointer" onclick="window.open('build-strategy.html')" title="Click here to Build Strategy">-</b></div>
             </div>
-            <a href="build-strategy.html" target="_blank" id="buildStrategyBtn" style="display: block; width: 100%; box-sizing: border-box; text-align: center; background-color: #2563eb; color: #ffffff; padding: 10px 12px; border-radius: 6px; font-weight: 600; font-size: 13px; text-decoration: none; border: none; cursor: pointer;">Build Strategy</a>
+            <a href="strategy-info.html" target="_blank" id="buildStrategyBtn" class="strategy-btn">Realtime Strategy Info</a>
+            <a href="strategy-backtest.html" target="_blank" id="buildStrategyBtn" class="strategy-btn">Backtest Strategy</a>
         </div>	
     </div>
 

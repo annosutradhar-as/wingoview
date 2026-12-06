@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realtime Strategy Info - WingoView</title>
+  <link rel="icon" type="image/x-icon" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbzZnjuLOeSxOqARJTCN5Rc-Mr-XLaTs2ErW5t95zUl_0bqrVPZBdEW8A&s=10" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Roboto', sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 18px 16px 36px;
+      background: #f4f7f9;
+      color: #090d16;
+      font-size: 12px;
+    }
+    .page-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* Top Bar */
+    .top-nav {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .back-link {
+      text-decoration: none;
+      color: #1d63ed;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1.3px solid #1d63ed;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+      transition: all 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .back-link:hover {
+      background: #1d63ed;
+      color: #ffffff;
+    }
+    .live-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #166534;
+      background: #dcfce7;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #16a34a;
+      display: inline-block;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+    .brand-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-logo {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      line-height: 1.2;
+      user-select: none;
+	  cursor: pointer;
+    }
+    .brand-wingo {
+      color: #1d63ed;
+    }
+    .brand-view {
+      color: #090d16;
+    }
+    .brand-pill {
+      background: #429e0d;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgb(76 202 28 / 22%);
+      user-select: none;
+    }
+
+    /* 4 Strategy Buttons */
+    .strategy-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .strat-btn {
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1.5px solid #1d63ed;
+      background: #ffffff;
+      color: #1d63ed;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      transition: all 0.15s ease;
+    }
+    .strat-btn:hover {
+      background: #eff6ff;
+    }
+    .strat-btn.selected {
+      background: #1d63ed;
+      color: #ffffff;
+      border-color: #1d63ed;
+      box-shadow: 0 5px 14px rgba(29, 99, 237, 0.25);
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 14px;
+      padding: 0 2px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Strategy Cards */
+    .cards-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .strategy-card {
+      position: relative;
+      border: 1.5px solid #1d63ed;
+      border-radius: 16px;
+      background: #ffffff;
+      padding-top: 16px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      font-size: 12px;
+    }
+    .card-floating-title {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(to bottom, #f4f7f9 54%, #ffffff 54%);
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1d63ed;
+      white-space: nowrap;
+      line-height: 1.3;
+      border-radius: 10px;
+    }
+    .card-top-body {
+      padding: 4px 12px 10px;
+    }
+    .top-summary-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #090d16;
+      white-space: nowrap;
+      flex-wrap: wrap;
+    }
+    .num-blue { color: #1d63ed; font-weight: 700; }
+    .num-green { color: #429e0d; font-weight: 700; }
+    .num-red { color: #ff1919; font-weight: 700; }
+    .sub-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #090d16;
+      margin-bottom: 6px;
+    }
+    .bubbles-track {
+      background: #eceef2;
+      border-radius: 10px;
+      padding: 7px 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4.5px;
+      min-height: 30px;
+    }
+    .bubble {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .bubble-p { background: #429e0d; }
+    .bubble-l { background: #ff1919; }
+
+    /* Connected Bottom Bias Boxes */
+    .bias-split {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      margin-top: 6px;
+    }
+    .bias-panel {
+      position: relative;
+      border-top: 1.5px solid #1d63ed;
+      padding: 15px 9px 12px;
+      background: #ffffff;
+      font-size: 11px;
+      min-width: 0;
+    }
+    .bias-panel:first-child {
+      border-right: 1.5px solid #1d63ed;
+      border-bottom-left-radius: 14px;
+    }
+    .bias-panel:last-child {
+      border-bottom-right-radius: 14px;
+    }
+    .bias-floating-title {
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1d63ed;
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+    .bias-single-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #090d16;
+      margin-bottom: 8px;
+      white-space: nowrap;
+      flex-wrap: wrap;
+    }
+    .bias-sub-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #090d16;
+      margin-bottom: 6px;
+    }
+
+    /* Momentum Streak Sections */
+    .ms-section {
+      padding: 6px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ms-section + .ms-section {
+      border-top: 1.5px solid #1d63ed;
+      padding-top: 12px;
+    }
+    .ms-header-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #090d16;
+      flex-wrap: wrap;
+    }
+    .freq-box {
+      background: #f1f3f5;
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      color: #090d16;
+    }
+    .freq-head-row, .freq-data-row {
+      display: grid;
+      grid-template-columns: 70px 1fr 90px;
+      align-items: center;
+    }
+    .freq-head-row {
+      font-weight: 700;
+      color: #1d63ed;
+      padding-bottom: 3px;
+      border-bottom: 1px solid #d1d5db;
+    }
+    .freq-data-row {
+      font-weight: 600;
+    }
+    .freq-data-row:hover {
+      background: #ffffff;
+    }
+    .freq-col-center { text-align: center; }
+    .freq-col-right { text-align: right; }
+
+    /* Recent Match Section */
+    .recent-section {
+      margin-top: 18px;
+    }
+    .recent-label {
+      font-size: 16px;
+      font-weight: 700;
+      color: #090d16;
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+    .tabs-bar {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+    }
+    .tab-item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px;
+      font-size: 10px;
+      background: #ffffff;
+      border: 1.2px solid #3b82f6;
+      border-radius: 999px;
+      color: #1d63ed;
+      cursor: pointer;
+      font-weight: 500;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      transition: all 0.15s ease;
+    }
+    .tab-item:hover {
+      background: #eff6ff;
+    }
+    .tab-item.active {
+      background: #1d63ed;
+      border-color: #1d63ed;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 3px 8px rgba(29, 99, 237, 0.25);
+    }
+
+    .recent-table-card {
+      border: 1.5px solid #1d63ed;
+      border-radius: 16px;
+      background: #ffffff;
+      padding: 12px 10px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+    .recent-table-head {
+      display: grid;
+      grid-template-columns: 75px minmax(0, 1.45fr) 85px 76px;
+      align-items: center;
+      padding: 2px 8px 8px;
+      font-weight: 700;
+      color: #090d16;
+      gap: 6px;
+    }
+    .recent-list {
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 4px;
+      padding-right: 2px;
+    }
+    .match-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 70px minmax(0, 1.45fr) 85px 60px;
+      align-items: center;
+      background: #f1f3f5;
+      border-radius: 8px;
+      padding: 8px 8px 8px 11px;
+      font-weight: 700;
+      color: #090d16;
+      gap: 6px;
+      overflow: hidden;
+    }
+    .match-row > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .match-row::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #1d63ed;
+    }
+    .match-row.profit::before { background: #3d990a; }
+    .match-row.lose::before { background: #f51414; }
+    .badge-res {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 60px;
+      padding: 3px 0;
+      border-radius: 27px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1;
+      text-align: center;
+    }
+    .badge-p { background: #3d990a; }
+    .badge-l { background: #f51414; }
+    .col-right { text-align: right; }
+
+    .load-more-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid #6f79876b;
+      background: #f4f7f9;
+      color: #475569;
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .load-more-btn:hover:not(:disabled) {
+      background: #eff6ff;
+    }
+    .load-more-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="top-bar">
+      <div class="brand-group">
+        <div class="brand-logo" onclick="window.open('https://wingoview.pages.dev/')">
+          <span class="brand-wingo">Wingo</span><span class="brand-view">View</span>
+        </div>
+        <span class="brand-pill">Realtime Sync</span>
+      </div>
+      <a href="index.html" class="back-link">← Back to Dashboard</a>
+    </div>
+
+    <div class="strategy-grid" id="strategyGrid">
+      <button class="strat-btn" data-strategy="ZigZag" type="button">ZigZag</button>
+      <button class="strat-btn" data-strategy="Double" type="button">Double</button>
+      <button class="strat-btn" data-strategy="3 same colors" type="button">3 Same colors</button>
+      <button class="strat-btn" data-strategy="Momentum Streak" type="button">M Streak</button>
+    </div>
+
+    <div class="status-bar">
+      <span>Records Loaded: <strong id="loadedRowsCount">0</strong></span>
+      <button class="load-more-btn" id="loadMoreBtn" type="button">⬇ Load More History (100)</button>
+      <span id="lastUpdatedText">Updating...</span>
+    </div>
+
+    <div class="cards-wrap" id="cardsContainer"></div>
+
+    <div class="recent-section" id="recentSection" style="display:none;">
+      <div class="recent-label">Recent Match</div>
+      <div class="tabs-bar" id="tabsRow" role="tablist"></div>
+
+      <div class="recent-table-card">
+        <div class="recent-table-head">
+          <span>Strategy</span>
+          <span>Period</span>
+          <span>Entry</span>
+          <span class="col-right">Result</span>
+        </div>
+        <div class="recent-list" id="recentList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://uyiqnufwstoxjipkefob.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_lG_mg0Pd_pNRzuGM0wQW2Q_vg5TRXyu';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const STATE_KEY = "wingoview_build_strategy_state_v1";
+    const PAGE_SIZE = 100;
+
+    let currentPage = 0;
+    let isLoading = false;
+    let hasMore = true;
+    let gameData = [];
+
+    let appState = {
+      selectedStrategies: ["ZigZag", "Double", "3 same colors", "Momentum Streak"],
+      recentTab: "All",
+      latestData: null
+    };
+
+    const saveState = (next) => {
+      appState = { ...appState, ...next };
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify({
+          selectedStrategies: appState.selectedStrategies,
+          recentTab: appState.recentTab
+        }));
+      } catch {}
+    };
+
+    const loadSavedState = () => {
+      try {
+        const raw = localStorage.getItem(STATE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.selectedStrategies)) appState.selectedStrategies = parsed.selectedStrategies;
+          if (parsed.recentTab) appState.recentTab = parsed.recentTab;
+        }
+      } catch {}
+    };
+
+    const parsePeriodBigInt = (periodStr) => {
+      const digits = String(periodStr || "").replace(/\D/g, "");
+      if (!digits) return 0n;
+      try { return BigInt(digits); } catch { return BigInt(digits.slice(0, 18) || "0"); }
+    };
+
+    const comparePeriodDesc = (a, b) => {
+      const pa = parsePeriodBigInt(a?.period);
+      const pb = parsePeriodBigInt(b?.period);
+      if (pb > pa) return 1;
+      if (pb < pa) return -1;
+      return (b?.orderSeq ?? 0) - (a?.orderSeq ?? 0);
+    };
+
+    const normalizeRow = (row, fallbackIdx = 0) => {
+      const period = String(row.period ?? "").replace(/\D/g, "").trim() || String(fallbackIdx).padStart(6, "0");
+      const num = Number(row.number);
+      const bigSmall = row.bigSmall || row.big_small || (!Number.isNaN(num) ? (num >= 5 ? "Big" : "Small") : "");
+      let colorVal = String(row.color || "");
+      if (!colorVal && !Number.isNaN(num)) {
+        if (num === 0) colorVal = "Red, Violet";
+        else if (num === 5) colorVal = "Green, Violet";
+        else if ([1, 3, 7, 9].includes(num)) colorVal = "Green";
+        else if ([2, 4, 6, 8].includes(num)) colorVal = "Red";
+      }
+      const lowerColors = colorVal.toLowerCase();
+      const colors = [];
+      if (lowerColors.includes("red")) colors.push("Red");
+      if (lowerColors.includes("green")) colors.push("Green");
+      if (lowerColors.includes("violet")) colors.push("Violet");
+
+      const primaryColor = lowerColors.includes("red") ? "Red" : (lowerColors.includes("green") ? "Green" : "");
+      const bs = bigSmall.toLowerCase().includes("big") ? "Big" : (bigSmall.toLowerCase().includes("small") ? "Small" : "");
+      return { period, bs, color: primaryColor, colors };
+    };
+
+    const calcStreak = (results) => {
+      if (!Array.isArray(results) || results.length === 0) {
+        return { current: "0x", currentType: "NONE", maxP: 0, maxL: 0 };
+      }
+      let maxP = 0, maxL = 0, runP = 0, runL = 0;
+      for (const r of results) {
+        if (r === "P") { runP++; runL = 0; if (runP > maxP) maxP = runP; }
+        else { runL++; runP = 0; if (runL > maxL) maxL = runL; }
+      }
+      const newestFirst = [...results].reverse();
+      const latestOutcome = newestFirst[0];
+      let currentCount = 0;
+      for (const r of newestFirst) {
+        if (r === latestOutcome) currentCount++;
+        else break;
+      }
+      return { current: `${currentCount}x`, currentType: latestOutcome === "P" ? "P" : "L", maxP, maxL };
+    };
+
+    const buildBiasBlock = (results, limit) => {
+      const safeResults = Array.isArray(results) ? results : [];
+      let profit = 0, lose = 0;
+      for (const r of safeResults) {
+        if (r === "P") profit++;
+        else lose++;
+      }
+      const streak = calcStreak(safeResults);
+      return {
+        total: profit + lose,
+        profit,
+        lose,
+        currentStreak: streak.current,
+        currentType: streak.currentType,
+        maxProfitStreak: streak.maxP,
+        maxLoseStreak: streak.maxL,
+        recentPL: [...safeResults].reverse().slice(0, limit)
+      };
+    };
+
+    const computeAllStrategies = (rawList) => {
+      const list = rawList.map((item, idx) => normalizeRow(item, idx));
+      if (list.length < 4) return null;
+      let seqCounter = 0;
+
+      const evalZigZag = () => {
+        const allResults = [], bigResults = [], smallResults = [], matchesLog = [];
+        for (let i = 0; i <= list.length - 4; i++) {
+          const prev = i > 0 ? list[i - 1] : null;
+          const r1 = list[i], r2 = list[i + 1], r3 = list[i + 2], r4 = list[i + 3];
+          if (!r1.bs || !r2.bs || !r3.bs || !r4.bs || !r4.period) continue;
+          const isStartOfNewRun = !prev || !prev.bs || (prev.bs === r1.bs);
+          if (!isStartOfNewRun) continue;
+          const isBSB = (r1.bs === "Big" && r2.bs === "Small" && r3.bs === "Big");
+          const isSBS = (r1.bs === "Small" && r2.bs === "Big" && r3.bs === "Small");
+          if (!isBSB && !isSBS) continue;
+          const isProfit = (isBSB && r4.bs === "Small") || (isSBS && r4.bs === "Big");
+          const outcome = isProfit ? "P" : "L";
+          allResults.push(outcome);
+          if (isBSB) bigResults.push(outcome); else smallResults.push(outcome);
+          matchesLog.push({
+            strategy: "ZigZag",
+            period: r4.period,
+            entrySide: isBSB ? "Small" : "Big",
+            pattern: `${r1.bs[0]}-${r2.bs[0]}-${r3.bs[0]}->${r4.bs}`,
+            isWin: isProfit,
+            result: isProfit ? "PROFIT" : "LOSE",
+            orderSeq: ++seqCounter
+          });
+        }
+        const overall = buildBiasBlock(allResults, 100);
+        return {
+          strategy: "ZigZag",
+          totalMatch: overall.total,
+          profitCount: overall.profit,
+          loseCount: overall.lose,
+          currentStreak: overall.currentStreak,
+          currentType: overall.currentType,
+          maxProfitStreak: overall.maxProfitStreak,
+          maxLoseStreak: overall.maxLoseStreak,
+          last50Result: overall.recentPL,
+          bigBias: buildBiasBlock(bigResults, 50),
+          smallBias: buildBiasBlock(smallResults, 50),
+          matchesLog: [...matchesLog].sort(comparePeriodDesc).slice(0, 50)
+        };
+      };
+
+      const evalDouble = () => {
+        const signals = [];
+        let i = 0;
+        while (i <= list.length - 4) {
+          const r1 = list[i], r2 = list[i + 1], r3 = list[i + 2], r4 = list[i + 3];
+          if (!r1.bs || !r2.bs || !r3.bs || !r4.bs || !r4.period) { i++; continue; }
+          const isPairSame = (r1.bs === r2.bs);
+          const oppositeSide = r1.bs === "Big" ? "Small" : "Big";
+          if (!(isPairSame && r3.bs === oppositeSide)) { i++; continue; }
+          const entryIdx = i + 3;
+          const isProfit = (r4.bs === oppositeSide);
+          signals.push({ bias: r1.bs, oppositeSide, entry: r4, isProfit });
+          if (!isProfit) { i = entryIdx; continue; }
+          let cursor = entryIdx + 1;
+          if (cursor < list.length && list[cursor].bs === oppositeSide) {
+            while (cursor < list.length && list[cursor].bs === oppositeSide) cursor++;
+            i = cursor;
+            continue;
+          }
+          let doubleCursor = entryIdx, matchedDoubleChain = false;
+          while (doubleCursor + 1 < list.length) {
+            const a = list[doubleCursor].bs, b = list[doubleCursor + 1].bs;
+            if (!a || !b || a !== b) break;
+            if (list[doubleCursor + 2]?.bs === a) break;
+            matchedDoubleChain = true;
+            doubleCursor += 2;
+          }
+          i = matchedDoubleChain ? doubleCursor : entryIdx + 1;
+        }
+        const allResults = [], bigResults = [], smallResults = [], matchesLog = [];
+        signals.forEach(sig => {
+          const outcome = sig.isProfit ? "P" : "L";
+          allResults.push(outcome);
+          if (sig.bias === "Big") bigResults.push(outcome); else smallResults.push(outcome);
+          matchesLog.push({
+            strategy: "Double",
+            period: sig.entry.period,
+            entrySide: sig.oppositeSide,
+            pattern: `${sig.bias[0]}-${sig.bias[0]}-${sig.oppositeSide[0]}->${sig.entry.bs}`,
+            isWin: sig.isProfit,
+            result: sig.isProfit ? "PROFIT" : "LOSE",
+            orderSeq: ++seqCounter
+          });
+        });
+        const overall = buildBiasBlock(allResults, 100);
+        return {
+          strategy: "Double",
+          totalMatch: overall.total,
+          profitCount: overall.profit,
+          loseCount: overall.lose,
+          currentStreak: overall.currentStreak,
+          currentType: overall.currentType,
+          maxProfitStreak: overall.maxProfitStreak,
+          maxLoseStreak: overall.maxLoseStreak,
+          last50Result: overall.recentPL,
+          bigBias: buildBiasBlock(bigResults, 50),
+          smallBias: buildBiasBlock(smallResults, 50),
+          matchesLog: [...matchesLog].sort(comparePeriodDesc).slice(0, 50)
+        };
+      };
+
+      const evalThreeSameColors = () => {
+        const allResults = [], bigResults = [], smallResults = [], matchesLog = [];
+        let i = 0;
+        while (i <= list.length - 3) {
+          const c1 = list[i], c2 = list[i + 1], c3 = list[i + 2];
+          if (!c1.color || c1.color !== c2.color || c2.color !== c3.color) { i++; continue; }
+          for (let k = i; k <= list.length - 4; k++) {
+            const anchor = list[k].bs;
+            if (anchor === "Small" || anchor === "Big") {
+              const targetPairSide = anchor === "Small" ? "Big" : "Small";
+              const p1 = list[k + 1], p2 = list[k + 2], entry = list[k + 3];
+              if (!p1?.bs || !p2?.bs || !entry?.bs || !entry?.period) continue;
+              if (p1.bs === targetPairSide && p2.bs === targetPairSide) {
+                const isProfit = (entry.bs === targetPairSide);
+                const outcome = isProfit ? "P" : "L";
+                allResults.push(outcome);
+                if (targetPairSide === "Big") bigResults.push(outcome); else smallResults.push(outcome);
+                matchesLog.push({
+                  strategy: "3 same colors",
+                  period: entry.period,
+                  entrySide: targetPairSide,
+                  pattern: `${anchor[0]}-${p1.bs[0]}-${p2.bs[0]}->${entry.bs}`,
+                  isWin: isProfit,
+                  result: isProfit ? "PROFIT" : "LOSE",
+                  orderSeq: ++seqCounter
+                });
+                break;
+              }
+            }
+          }
+          let nextIdx = i + 3;
+          while (nextIdx < list.length && list[nextIdx].color === c1.color) nextIdx++;
+          i = nextIdx;
+        }
+        const overall = buildBiasBlock(allResults, 100);
+        return {
+          strategy: "3 same colors",
+          totalMatch: overall.total,
+          profitCount: overall.profit,
+          loseCount: overall.lose,
+          currentStreak: overall.currentStreak,
+          currentType: overall.currentType,
+          maxProfitStreak: overall.maxProfitStreak,
+          maxLoseStreak: overall.maxLoseStreak,
+          last50Result: overall.recentPL,
+          bigBias: buildBiasBlock(bigResults, 50),
+          smallBias: buildBiasBlock(smallResults, 50),
+          matchesLog: [...matchesLog].sort(comparePeriodDesc).slice(0, 50)
+        };
+      };
+
+      const evalMomentumStreak = () => {
+        const findStreaksByTag = (arr, tag, extractor) => {
+          const streaks = [];
+          let startIdx = -1, count = 0;
+          for (let i = 0; i < arr.length; i++) {
+            if (extractor(arr[i], tag)) {
+              if (startIdx === -1) startIdx = i;
+              count++;
+            } else {
+              if (count > 3) streaks.push({ tag, count, startIdx, endIdx: i - 1 });
+              startIdx = -1; count = 0;
+            }
+          }
+          if (count > 3) streaks.push({ tag, count, startIdx, endIdx: arr.length - 1 });
+          return streaks;
+        };
+
+        const calcLiveCurrentStreak = (arr, tags, extractor) => {
+          if (!Array.isArray(arr) || arr.length === 0) return "None";
+          const latestItem = arr[arr.length - 1];
+          const matchingTags = tags.filter(t => extractor(latestItem, t));
+          if (!matchingTags.length) return "None";
+          let bestTag = null, bestLen = 0;
+          for (const tag of matchingTags) {
+            let streakLen = 0;
+            for (let i = arr.length - 1; i >= 0; i--) {
+              if (extractor(arr[i], tag)) streakLen++;
+              else break;
+            }
+            if (streakLen > bestLen) { bestLen = streakLen; bestTag = tag; }
+          }
+          return bestTag && bestLen >= 1 ? `${bestLen}x ${bestTag}` : "None";
+        };
+
+        const summarizeStreaks = (streaks) => {
+          if (!streaks.length) return { total: 0, maxText: "None", minText: "None", freqLines: [] };
+          let maxItem = streaks[0], minItem = streaks[0];
+          const freqMap = new Map();
+          for (const st of streaks) {
+            if (st.count > maxItem.count) maxItem = st;
+            if (st.count < minItem.count) minItem = st;
+            const key = `${st.count}__${st.tag}`;
+            const cur = freqMap.get(key) || { countLen: st.count, tag: st.tag, times: 0 };
+            cur.times += 1;
+            freqMap.set(key, cur);
+          }
+          const sortedFreq = Array.from(freqMap.values()).sort((a, b) => a.countLen - b.countLen || a.tag.localeCompare(b.tag));
+          return {
+            total: streaks.length,
+            maxText: `${maxItem.count}x ${maxItem.tag}`,
+            minText: `${minItem.count}x ${minItem.tag}`,
+            freqLines: sortedFreq.map(item => `${item.countLen}x ${item.tag} Streak ${item.times} ${item.times === 1 ? "Time" : "Times"}`)
+          };
+        };
+
+        const bsStreaks = [
+          ...findStreaksByTag(list, "Big", (item, tag) => item.bs === tag),
+          ...findStreaksByTag(list, "Small", (item, tag) => item.bs === tag)
+        ].sort((a, b) => a.startIdx - b.startIdx);
+
+        const colorStreaks = [
+          ...findStreaksByTag(list, "Red", (item, tag) => item.colors.includes(tag)),
+          ...findStreaksByTag(list, "Green", (item, tag) => item.colors.includes(tag)),
+          ...findStreaksByTag(list, "Violet", (item, tag) => item.colors.includes(tag))
+        ].sort((a, b) => a.startIdx - b.startIdx);
+
+        const allStreaks = [...bsStreaks, ...colorStreaks];
+        const matchesLog = allStreaks.map(st => ({
+          strategy: "Momentum Streak",
+          period: list[st.startIdx]?.period || "-",
+          entrySide: st.tag,
+          pattern: `${st.count}x ${st.tag}`,
+          streakOnly: true,
+          orderSeq: ++seqCounter
+        })).sort(comparePeriodDesc).slice(0, 50);
+
+        return {
+          strategy: "Momentum Streak",
+          isStreakOnly: true,
+          bsStreak: { ...summarizeStreaks(bsStreaks), currentText: calcLiveCurrentStreak(list, ["Big", "Small"], (item, tag) => item.bs === tag) },
+          colorStreak: { ...summarizeStreaks(colorStreaks), currentText: calcLiveCurrentStreak(list, ["Red", "Green", "Violet"], (item, tag) => item.colors.includes(tag)) },
+          matchesLog
+        };
+      };
+
+      const zzInfo = evalZigZag();
+      const dblInfo = evalDouble();
+      const scInfo = evalThreeSameColors();
+      const msInfo = evalMomentumStreak();
+
+      return {
+        strategies: {
+          "ZigZag": zzInfo,
+          "Double": dblInfo,
+          "3 same colors": scInfo,
+          "Momentum Streak": msInfo
+        },
+        allRecentMatches: [...zzInfo.matchesLog, ...dblInfo.matchesLog, ...scInfo.matchesLog, ...msInfo.matchesLog].sort(comparePeriodDesc).slice(0, 100),
+        updatedAt: new Date().toLocaleTimeString()
+      };
+    };
+
+    /* Rendering */
+    const renderBubbles = (arr) => {
+      if (!Array.isArray(arr) || arr.length === 0) {
+        return `<div class="bubbles-track"><span style="font-size:12px;color:#64748b;">N/A</span></div>`;
+      }
+      return `<div class="bubbles-track">${arr.map(ch => {
+        const isP = ch === "P" || ch === "W";
+        return `<span class="bubble ${isP ? "bubble-p" : "bubble-l"}">${isP ? "P" : "L"}</span>`;
+      }).join("")}</div>`;
+    };
+
+    const getCurrentStreakColor = (obj) => {
+      const latest = obj?.last50Result?.[0] ?? obj?.recentPL?.[0];
+      if (latest === "P" || latest === "W") return "#429e0d";
+      if (latest === "L") return "#ff1919";
+      return "#1d63ed";
+    };
+
+    const formatStreakHtml = (obj) => {
+      const cur = obj?.currentStreak ?? "0x";
+      const maxP = obj?.maxProfitStreak ?? 0;
+      const maxL = obj?.maxLoseStreak ?? 0;
+      return `<span style="color:${getCurrentStreakColor(obj)};font-weight:700;">${cur}</span> (<span class="num-green">${maxP}x P</span> || <span class="num-red">${maxL}x L</span>)`;
+    };
+
+    const formatCardTitle = (strat) => strat === "3 same colors" ? "3 Same colors Strategy" : strat === "Momentum Streak" ? "Momentum Streak Strategy" : `${strat} Strategy`;
+    const formatShortStrategy = (strat) => strat === "3 same colors" ? "3 S Colors" : strat === "Momentum Streak" ? "M Streak" : strat;
+
+    const getDynamicLabelColor = (labelText) => {
+      const raw = String(labelText || "").trim();
+      if (!raw || raw.toLowerCase() === "none" || raw.toLowerCase() === "0x") return "#1d63ed";
+      const lastWord = raw.split(/\s+/).pop().toLowerCase();
+      const key = ["big", "small", "red", "green", "violet"].includes(lastWord) ? lastWord : raw.toLowerCase();
+      if (key === "big" || key === "green") return "#429e0d";
+      if (key === "small") return "#1d63ed";
+      if (key === "red") return "#ff1919";
+      if (key === "violet") return "#7c3aed";
+      return "#1d63ed";
+    };
+
+    const formatColoredStreakText = (text) => `<span style="color:${getDynamicLabelColor(text)};font-weight:700;">${text || "None"}</span>`;
+
+    const parseFreqEntry = (rawLine, fallbackType) => {
+      const str = String(rawLine || "").trim();
+      if (!str || str === "None") return null;
+      const m1 = str.match(/^(\d+x)\s+([A-Za-z]+)\s+Streak\s+(\d+)\s+(Time|Times)$/i);
+      if (m1) return { streakLen: m1[1], label: m1[2], timesText: `${Number(m1[3])} ${Number(m1[3]) === 1 ? "Time" : "Times"}` };
+      const m2 = str.match(/^(\d+x)\s+Streak\s+(\d+)\s+(Time|Times)$/i);
+      if (m2) return { streakLen: m2[1], label: fallbackType, timesText: `${Number(m2[2])} ${Number(m2[2]) === 1 ? "Time" : "Times"}` };
+      return { streakLen: "-", label: str, timesText: "-" };
+    };
+
+    const renderFreqTable = (lines, secondColTitle, fallbackType) => {
+      const parsed = (Array.isArray(lines) ? lines : []).map(l => parseFreqEntry(l, fallbackType)).filter(Boolean);
+      const rowsHtml = parsed.length ? parsed.map(item => `
+        <div class="freq-data-row">
+          <span class="num-blue">${item.streakLen}</span>
+          <span class="freq-col-center" style="color:${getDynamicLabelColor(item.label)};font-weight:700;">${item.label}</span>
+          <span class="freq-col-right">${item.timesText}</span>
+        </div>
+      `).join("") : `
+        <div class="freq-data-row">
+          <span>-</span>
+          <span class="freq-col-center">None</span>
+          <span class="freq-col-right">-</span>
+        </div>
+      `;
+      return `
+        <div class="freq-box">
+          <div class="freq-head-row">
+            <span>Streak</span>
+            <span class="freq-col-center">${secondColTitle}</span>
+            <span class="freq-col-right">Times</span>
+          </div>
+          ${rowsHtml}
+        </div>
+      `;
+    };
+
+    const renderMomentumCard = (info) => {
+      const bs = info?.bsStreak || { total: 0, maxText: "None", minText: "None", currentText: "None", freqLines: [] };
+      const col = info?.colorStreak || { total: 0, maxText: "None", minText: "None", currentText: "None", freqLines: [] };
+      return `
+        <div class="strategy-card">
+          <div class="card-floating-title">Momentum Streak Strategy</div>
+          <div class="ms-section">
+            <div class="ms-header-line">
+              <span>Match (B/S): <span class="num-blue">${bs.total ?? 0}</span></span>
+              <span>Max: ${formatColoredStreakText(bs.maxText)}</span>
+              <span>Min: ${formatColoredStreakText(bs.minText)}</span>
+              <span>Current Streak: ${formatColoredStreakText(bs.currentText)}</span>
+            </div>
+            <div class="sub-label" style="margin-bottom:0;">Frequency:</div>
+            ${renderFreqTable(bs.freqLines, "Big Small", "Big")}
+          </div>
+          <div class="ms-section">
+            <div class="ms-header-line">
+              <span>Match (Color): <span class="num-blue">${col.total ?? 0}</span></span>
+              <span>Max: ${formatColoredStreakText(col.maxText)}</span>
+              <span>Min: ${formatColoredStreakText(col.minText)}</span>
+              <span>C. Streak: ${formatColoredStreakText(col.currentText)}</span>
+            </div>
+            <div class="sub-label" style="margin-bottom:0;">Frequency:</div>
+            ${renderFreqTable(col.freqLines, "Color", "Color")}
+          </div>
+        </div>
+      `;
+    };
+
+    const renderAll = () => {
+      document.querySelectorAll(".strat-btn").forEach(btn => {
+        btn.classList.toggle("selected", appState.selectedStrategies.includes(btn.dataset.strategy));
+      });
+
+      document.getElementById("loadedRowsCount").innerText = gameData.length.toLocaleString();
+      document.getElementById("lastUpdatedText").innerText = appState.latestData?.updatedAt
+        ? `Updated: ${appState.latestData.updatedAt}`
+        : "Waiting for data...";
+
+      const container = document.getElementById("cardsContainer");
+      const recentSection = document.getElementById("recentSection");
+      if (!appState.selectedStrategies.length) {
+        container.innerHTML = "";
+        recentSection.style.display = "none";
+        return;
+      }
+
+      recentSection.style.display = "block";
+      const strategiesMap = appState.latestData?.strategies || {};
+
+      container.innerHTML = appState.selectedStrategies.map(strat => {
+        const info = strategiesMap[strat] || {
+          totalMatch: 0, profitCount: 0, loseCount: 0, currentStreak: "0x",
+          maxProfitStreak: 0, maxLoseStreak: 0, last50Result: [],
+          bigBias: { total: 0, profit: 0, lose: 0, currentStreak: "0x", maxProfitStreak: 0, maxLoseStreak: 0, recentPL: [] },
+          smallBias: { total: 0, profit: 0, lose: 0, currentStreak: "0x", maxProfitStreak: 0, maxLoseStreak: 0, recentPL: [] }
+        };
+        if (strat === "Momentum Streak") return renderMomentumCard(info);
+
+        const big = info.bigBias || {}, small = info.smallBias || {};
+        const bigTotal = big.total ?? ((big.profit ?? 0) + (big.lose ?? 0));
+        const smallTotal = small.total ?? ((small.profit ?? 0) + (small.lose ?? 0));
+
+        return `
+          <div class="strategy-card">
+            <div class="card-floating-title">${formatCardTitle(strat)}</div>
+            <div class="card-top-body">
+              <div class="top-summary-line">
+                <span>Total Match: <span class="num-blue">${info.totalMatch ?? 0}</span></span>
+                <span>Profit: <span class="num-green">${info.profitCount ?? 0}</span> || Lose: <span class="num-red">${info.loseCount ?? 0}</span></span>
+                <span>Streak: ${formatStreakHtml(info)}</span>
+              </div>
+              <div class="sub-label">Last 100 Result:</div>
+              ${renderBubbles(info.last50Result)}
+            </div>
+            <div class="bias-split">
+              <div class="bias-panel">
+                <div class="bias-floating-title">Big Bias</div>
+                <div class="bias-single-line">
+                  <span>M: <span class="num-blue">${bigTotal}</span></span>
+                  <span>P: <span class="num-green">${big.profit ?? 0}</span> || L: <span class="num-red">${big.lose ?? 0}</span></span>
+                  <span>S: ${formatStreakHtml(big)}</span>
+                </div>
+                <div class="bias-sub-label">Last 50 Result:</div>
+                ${renderBubbles(big.recentPL)}
+              </div>
+              <div class="bias-panel">
+                <div class="bias-floating-title">Small Bias</div>
+                <div class="bias-single-line">
+                  <span>M: <span class="num-blue">${smallTotal}</span></span>
+                  <span>P: <span class="num-green">${small.profit ?? 0}</span> || L: <span class="num-red">${small.lose ?? 0}</span></span>
+                  <span>S: ${formatStreakHtml(small)}</span>
+                </div>
+                <div class="bias-sub-label">Last 50 Result:</div>
+                ${renderBubbles(small.recentPL)}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const tabsRow = document.getElementById("tabsRow");
+      const availableTabs = ["All", ...appState.selectedStrategies];
+      if (!availableTabs.includes(appState.recentTab)) appState.recentTab = "All";
+
+      tabsRow.innerHTML = availableTabs.map(tabKey => `
+        <button class="tab-item ${appState.recentTab === tabKey ? "active" : ""}" data-tab="${tabKey}" type="button" role="tab">
+          ${tabKey === "All" ? "All" : formatShortStrategy(tabKey)}
+        </button>
+      `).join("");
+
+      tabsRow.querySelectorAll(".tab-item").forEach(tab => {
+        tab.addEventListener("click", () => {
+          saveState({ recentTab: tab.dataset.tab });
+          renderAll();
+        });
+      });
+
+      const listEl = document.getElementById("recentList");
+      let rows = [];
+      if (appState.recentTab === "All") {
+        const allowedSet = new Set(appState.selectedStrategies);
+        const merged = [];
+        for (const sName of allowedSet) merged.push(...(strategiesMap[sName]?.matchesLog || []));
+        const pool = merged.length ? merged : (appState.latestData?.allRecentMatches || []).filter(m => allowedSet.has(m.strategy));
+        rows = [...pool].sort(comparePeriodDesc).slice(0, 100);
+      } else {
+        rows = [...(strategiesMap[appState.recentTab]?.matchesLog || [])].sort(comparePeriodDesc).slice(0, 50);
+      }
+
+      if (!rows.length) {
+        listEl.innerHTML = `<div class="match-row"><span>No matches found.</span><span>-</span><span>-</span><span class="col-right">-</span></div>`;
+      } else {
+        listEl.innerHTML = rows.map(m => {
+          const entryText = (m.pattern || "").replace(/\s*->\s*/g, "->") || m.entrySide || "-";
+          if (m.streakOnly) {
+            const badgeColor = getDynamicLabelColor(m.entrySide || entryText);
+            return `
+              <div class="match-row" style="border-left:4px solid ${badgeColor};padding-left:8px;">
+                <span>${formatShortStrategy(m.strategy)}</span>
+                <span>${m.period || "-"}</span>
+                <span>${entryText}</span>
+                <span class="col-right"><span class="badge-res" style="background:${badgeColor};">Streak</span></span>
+              </div>
+            `;
+          }
+          const isP = m.result === "PROFIT" || m.isWin === true;
+          return `
+            <div class="match-row ${isP ? "profit" : "lose"}">
+              <span>${formatShortStrategy(m.strategy)}</span>
+              <span>${m.period || "-"}</span>
+              <span>${entryText}</span>
+              <span class="col-right"><span class="badge-res ${isP ? "badge-p" : "badge-l"}">${isP ? "Profit" : "Lose"}</span></span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const loadMoreBtn = document.getElementById("loadMoreBtn");
+      loadMoreBtn.disabled = !hasMore || isLoading;
+      loadMoreBtn.innerText = !hasMore
+        ? "No More History"
+        : (isLoading ? "⏳ Loading..." : "⬇ Load More History (100)");
+    };
+
+    const refreshStrategiesFromGameData = () => {
+      appState.latestData = computeAllStrategies(gameData);
+      renderAll();
+    };
+
+    async function fetchSupabaseRows(page = 0) {
+      if (isLoading || !hasMore) return;
+      isLoading = true;
+      renderAll();
+
+      const from = page * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+
+      try {
+        const { data, error } = await _supabase
+          .from('wingo_results')
+          .select('*')
+          .order('period', { ascending: false })
+          .range(from, to);
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          const existingPeriods = new Set(gameData.map(r => String(r.period)));
+          const newUnique = data.filter(r => !existingPeriods.has(String(r.period)));
+          gameData = [...gameData, ...newUnique].sort((a, b) => parsePeriodBigInt(a.period) > parsePeriodBigInt(b.period) ? 1 : -1);
+          currentPage++;
+          refreshStrategiesFromGameData();
+        } else {
+          hasMore = false;
+        }
+      } catch (err) {
+        console.error("Supabase fetch error:", err);
+      } finally {
+        isLoading = false;
+        renderAll();
+      }
+    }
+
+    async function fetchDirectApiRealtimeData() {
+      try {
+        const liveUrl = window.location.origin + '/?live=1&t=' + Date.now();
+        const fallbackUrl = `https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json?pageSize=15&pageNo=1&ts=${Date.now()}`;
+
+        let res;
+        try {
+          res = await fetch(liveUrl);
+          const ct = res.headers.get("content-type");
+          if (!res.ok || (ct && ct.includes("text/html"))) throw new Error("HTML instead of JSON");
+        } catch {
+          res = await fetch(fallbackUrl);
+        }
+
+        if (!res.ok) return;
+        const json = await res.json();
+        const list = json?.data?.list || [];
+        if (!list.length) return;
+
+        let added = false;
+        for (const item of list) {
+          const num = Number(item.number);
+          let colorVal = String(item.color || "");
+          if (num === 0) colorVal = "Red, Violet";
+          else if (num === 5) colorVal = "Green, Violet";
+          else if ([1, 3, 7, 9].includes(num)) colorVal = "Green";
+          else if ([2, 4, 6, 8].includes(num)) colorVal = "Red";
+
+          const periodStr = String(item.issueNumber);
+          if (!gameData.some(r => String(r.period) === periodStr)) {
+            gameData.push({
+              period: periodStr,
+              number: String(num),
+              bigSmall: num >= 5 ? "Big" : "Small",
+              color: colorVal
+            });
+            added = true;
+          }
+        }
+
+        if (added) {
+          gameData.sort((a, b) => parsePeriodBigInt(a.period) > parsePeriodBigInt(b.period) ? 1 : -1);
+          refreshStrategiesFromGameData();
+        }
+      } catch {}
+    }
+
+    function startRealtimeListeners() {
+      _supabase
+        .channel('wingo-build-strategy-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'wingo_results' }, async () => {
+          await fetchDirectApiRealtimeData();
+        })
+        .subscribe();
+
+      setInterval(() => {
+        const sec = new Date().getSeconds();
+        const rem = 30 - (sec % 30);
+        if (rem === 0 || rem === 1 || rem === 29) {
+          fetchDirectApiRealtimeData();
+        }
+      }, 1000);
+    }
+
+    /* UI Events */
+    document.querySelectorAll(".strat-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const strat = btn.dataset.strategy;
+        const nextSelected = appState.selectedStrategies.includes(strat)
+          ? appState.selectedStrategies.filter(s => s !== strat)
+          : [strat, ...appState.selectedStrategies];
+        saveState({ selectedStrategies: nextSelected });
+        renderAll();
+      });
+    });
+
+    document.getElementById("loadMoreBtn").addEventListener("click", () => {
+      fetchSupabaseRows(currentPage);
+    });
+
+    loadSavedState();
+    renderAll();
+
+    (async () => {
+      await fetchSupabaseRows(0);
+      await fetchDirectApiRealtimeData();
+      startRealtimeListeners();
+    })();
+  </script>
+</body>
+</html>

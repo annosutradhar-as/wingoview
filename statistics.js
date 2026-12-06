@@ -96,11 +96,11 @@ window.StatisticsModule = (function () {
             const triples = ["000", "111", "222", "333", "444", "555", "666", "777", "888", "999"];
 
             if (triples.includes(last3)) {
-                if (els.roundReminder) els.roundReminder.innerText = "Strong Round Number";
+                if (els.roundReminder) els.roundReminder.innerText = "Strong";
             } else if (last2 === "00") {
-                if (els.roundReminder) els.roundReminder.innerText = "Medium Round Number";
+                if (els.roundReminder) els.roundReminder.innerText = "Medium";
             } else if (last1 === "0") {
-                if (els.roundReminder) els.roundReminder.innerText = "Normal Round Number";
+                if (els.roundReminder) els.roundReminder.innerText = "Normal";
             } else {
                 if (els.roundReminder) els.roundReminder.innerText = "None";
             }

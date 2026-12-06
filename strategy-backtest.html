@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Full Database Strategy Backtest - WingoView</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Roboto', sans-serif; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      background: #f4f7f9;
+      color: #090d16;
+      font-size: 13px;
+    }
+    body {
+      padding: 0 12px 36px;
+    }
+    .container {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    /* Sticky Header Bar */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #f4f7f9;
+      padding: 12px 0 10px;
+      border-bottom: 1px solid #cbd5e1;
+      margin-bottom: 16px;
+    }
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.25;
+	  cursor: pointer;
+	  user-select: none;
+    }
+    .brand span:first-child { color: #1d63ed; }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .range-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 3px;
+      flex: 1 1 320px;
+    }
+    .range-btn {
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #334155;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .range-btn:hover {
+      background: #eff6ff;
+      color: #1d63ed;
+    }
+    .range-btn.active {
+      background: #1d63ed;
+      color: #ffffff;
+    }
+    .range-btn.has-data::after {
+      content: " •";
+      color: #429e0d;
+      font-weight: 900;
+    }
+    .range-btn.active.has-data::after {
+      color: #bbf7d0;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #1d63ed;
+      background: #1d63ed;
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { opacity: 0.92; }
+    .btn.secondary { background: #fff; color: #1d63ed; }
+    .btn.warning { background: #d97706; border-color: #d97706; color: #fff; }
+    .btn.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Progress Card */
+    .progress-card {
+      width: 100%;
+      background: #fff;
+      border: 1.5px solid #1d63ed;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 9px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #1d63ed;
+      transition: width 0.2s ease;
+    }
+
+    /* Full Width Cards Stack */
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      width: 100%;
+    }
+    .card {
+      position: relative;
+      width: 100%;
+      background: #fff;
+      border: 1.5px solid #1d63ed;
+      border-radius: 16px;
+      padding: 18px 12px 12px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+    .card-title {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(to bottom, #f4f7f9 54%, #ffffff 54%);
+      padding: 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1d63ed;
+      white-space: nowrap;
+      max-width: 94%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* No-Scrollbar Responsive Tables */
+    .stat-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .stat-table th, .stat-table td {
+      padding: 8px 6px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 12px;
+      vertical-align: middle;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    .stat-table th {
+      color: #1d63ed;
+      font-weight: 700;
+      background: #f8fafc;
+    }
+    .stat-table tr:last-child td { border-bottom: none; }
+
+    .stat-table.six-col th:nth-child(1), .stat-table.six-col td:nth-child(1) { width: 17%; }
+    .stat-table.six-col th:nth-child(2), .stat-table.six-col td:nth-child(2) { width: 13%; }
+    .stat-table.six-col th:nth-child(3), .stat-table.six-col td:nth-child(3) { width: 15%; }
+    .stat-table.six-col th:nth-child(4), .stat-table.six-col td:nth-child(4) { width: 15%; }
+    .stat-table.six-col th:nth-child(5), .stat-table.six-col td:nth-child(5) { width: 14%; }
+    .stat-table.six-col th:nth-child(6), .stat-table.six-col td:nth-child(6) { width: 26%; }
+
+    .freq-tables-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .freq-subcard {
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      padding: 10px;
+      width: 100%;
+    }
+    .freq-subcard-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .freq-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    .freq-table th, .freq-table td {
+      padding: 6px 6px;
+      font-size: 11px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      word-wrap: break-word;
+    }
+    .freq-table th {
+      background: #eff6ff;
+      color: #1d63ed;
+      font-weight: 700;
+    }
+    .freq-table tr:last-child td { border-bottom: none; }
+    .freq-table tr:hover td { background: #f1f5f9; }
+    .num-col { text-align: right !important; }
+
+    .max-period-box {
+      margin-top: 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .max-period-item {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .blue { color: #1d63ed; font-weight: 700; }
+    .green { color: #429e0d; font-weight: 700; }
+    .red { color: #ff1919; font-weight: 700; }
+    .period-badge {
+      display: inline-block;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 10.5px;
+      font-family: monospace;
+      word-break: break-all;
+    }
+
+    @media (max-width: 768px) {
+      .freq-tables-grid,
+      .max-period-box {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 540px) {
+      body {
+        padding: 0 8px 28px;
+      }
+      .sticky-header {
+        padding: 10px 0 8px;
+      }
+      .brand {
+        font-size: 16px;
+      }
+      .range-group {
+        width: 100%;
+        border-radius: 12px;
+      }
+      .range-btn {
+        padding: 6px 4px;
+        font-size: 10px;
+      }
+      .action-buttons {
+        width: 100%;
+      }
+      .action-buttons .btn {
+        flex: 1;
+        padding: 7px 8px;
+        font-size: 10.5px;
+      }
+      .card {
+        padding: 16px 8px 10px;
+        border-radius: 12px;
+      }
+      .card-title {
+        font-size: 11.5px;
+        padding: 0 8px;
+      }
+      .stat-table th, .stat-table td {
+        padding: 6px 3px;
+        font-size: 10px;
+        line-height: 1.25;
+      }
+      .freq-table th, .freq-table td {
+        padding: 5px 4px;
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="sticky-header">
+      <div class="title-row">
+        <div class="brand" onclick="window.open('https://wingoview.pages.dev/')"><span>Wingo</span><span>View</span> — Strategy Backtest</div>
+        <a href="index.html" class="btn secondary">← Dashboard</a>
+      </div>
+
+      <div class="controls">
+        <div class="range-group" id="rangeGroup">
+          <button class="range-btn active" data-range="all" type="button">All Data</button>
+          <button class="range-btn" data-range="30d" type="button">Last 30 Days</button>
+          <button class="range-btn" data-range="7d" type="button">Last 7 Days</button>
+          <button class="range-btn" data-range="24h" type="button">Last 24 Hours</button>
+        </div>
+
+        <div class="action-buttons">
+          <button id="startBtn" class="btn" type="button">▶ Start Scan</button>
+          <button id="stopBtn" class="btn danger" type="button" disabled>⏹ Stop</button>
+          <button id="resetBtn" class="btn warning" type="button">↺ Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-card">
+      <div class="progress-top">
+        <span id="statusText">Select a filter and press Start Scan to begin fetching</span>
+        <span id="progressNumbers">0 / 0 (0%)</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="cards-stack" id="cardsContainer"></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://uyiqnufwstoxjipkefob.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_lG_mg0Pd_pNRzuGM0wQW2Q_vg5TRXyu';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const STORAGE_KEY = 'wingoview_backtest_multi_range_v1';
+    const BATCH_SIZE = 1000;
+    const RANGES = ['all', '30d', '7d', '24h'];
+
+    let isRunning = false;
+    let shouldStop = false;
+    let selectedRange = 'all';
+
+    const getRangeLabel = (rangeKey) => {
+      if (rangeKey === '24h') return 'Last 24 Hours';
+      if (rangeKey === '7d') return 'Last 7 Days';
+      if (rangeKey === '30d') return 'Last 30 Days';
+      return 'All Data';
+    };
+
+    const createEmptyPL = () => ({
+      total: 0, profit: 0, lose: 0,
+      maxP: 0, maxL: 0, runP: 0, runL: 0
+    });
+
+    const pushPL = (tracker, isProfit) => {
+      tracker.total++;
+      if (isProfit) {
+        tracker.profit++;
+        tracker.runP++;
+        tracker.runL = 0;
+        if (tracker.runP > tracker.maxP) tracker.maxP = tracker.runP;
+      } else {
+        tracker.lose++;
+        tracker.runL++;
+        tracker.runP = 0;
+        if (tracker.runL > tracker.maxL) tracker.maxL = tracker.runL;
+      }
+    };
+
+    const getWinRate = (tracker) =>
+      tracker.total > 0 ? ((tracker.profit / tracker.total) * 100).toFixed(2) + '%' : '0.00%';
+
+    const createEmptyMomentumBucket = () => ({
+      total: 0,
+      maxCount: 0,
+      maxTag: 'None',
+      maxStartPeriod: '-',
+      maxEndPeriod: '-',
+      minCount: 0,
+      minTag: 'None',
+      byLength: {}
+    });
+
+    const createEmptyRangeEntry = () => ({
+      loaded: false,
+      analyzedCount: 0,
+      scannedRows: 0,
+      targetRows: 0,
+      completed: false,
+      updatedAt: null,
+      stats: {
+        zigzag: { all: createEmptyPL(), big: createEmptyPL(), small: createEmptyPL() },
+        double: { all: createEmptyPL(), big: createEmptyPL(), small: createEmptyPL() },
+        threeColors: { all: createEmptyPL(), big: createEmptyPL(), small: createEmptyPL(), groups: 0 },
+        momentum: {
+          bs: createEmptyMomentumBucket(),
+          color: createEmptyMomentumBucket()
+        }
+      }
+    });
+
+    const createInitialStore = () => ({
+      selectedRange: 'all',
+      ranges: {
+        all: createEmptyRangeEntry(),
+        '30d': createEmptyRangeEntry(),
+        '7d': createEmptyRangeEntry(),
+        '24h': createEmptyRangeEntry()
+      }
+    });
+
+    const saveStore = (storeData) => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(storeData));
+      } catch (e) {
+        console.warn('Could not persist to localStorage:', e);
+      }
+    };
+
+    const loadStore = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialStore();
+        const parsed = JSON.parse(raw);
+        const base = createInitialStore();
+        base.selectedRange = RANGES.includes(parsed.selectedRange) ? parsed.selectedRange : 'all';
+        for (const r of RANGES) {
+          if (parsed.ranges && parsed.ranges[r]) {
+            base.ranges[r] = {
+              ...createEmptyRangeEntry(),
+              ...parsed.ranges[r],
+              stats: {
+                ...createEmptyRangeEntry().stats,
+                ...(parsed.ranges[r].stats || {})
+              }
+            };
+          }
+        }
+        return base;
+      } catch (e) {
+        return createInitialStore();
+      }
+    };
+
+    let store = loadStore();
+    selectedRange = store.selectedRange;
+
+    const buildCutoffPeriodString = (rangeKey, latestPeriodStr) => {
+      if (rangeKey === 'all') return null;
+
+      const now = new Date();
+      let daysBack = 0;
+      if (rangeKey === '24h') daysBack = 1;
+      else if (rangeKey === '7d') daysBack = 7;
+      else if (rangeKey === '30d') daysBack = 30;
+
+      const cutoffDate = new Date(now.getTime() - daysBack * 24 * 60 * 60 * 1000);
+      const yyyy = cutoffDate.getUTCFullYear();
+      const mm = String(cutoffDate.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(cutoffDate.getUTCDate()).padStart(2, '0');
+      const datePrefix = `${yyyy}${mm}${dd}`;
+
+      const sampleLen = String(latestPeriodStr || '').replace(/\D/g, '').length || 17;
+      return datePrefix.padEnd(sampleLen, '0');
+    };
+
+    const getCutoffTimestampMs = (rangeKey) => {
+      const now = Date.now();
+      if (rangeKey === '24h') return now - 24 * 60 * 60 * 1000;
+      if (rangeKey === '7d') return now - 7 * 24 * 60 * 60 * 1000;
+      if (rangeKey === '30d') return now - 30 * 24 * 60 * 60 * 1000;
+      return null;
+    };
+
+    const extractRowTimestampMs = (row) => {
+      if (row.created_at) {
+        const t = Date.parse(row.created_at);
+        if (!Number.isNaN(t)) return t;
+      }
+      const digits = String(row.period ?? '').replace(/\D/g, '').trim();
+      if (digits.length >= 8) {
+        const y = Number(digits.slice(0, 4));
+        const m = Number(digits.slice(4, 6)) - 1;
+        const d = Number(digits.slice(6, 8));
+        if (y >= 2020 && m >= 0 && m < 12 && d >= 1 && d <= 31) {
+          return Date.UTC(y, m, d);
+        }
+      }
+      return null;
+    };
+
+    const normalizeRow = (row) => {
+      const period = String(row.period ?? '').replace(/\D/g, '').trim();
+      const num = Number(row.number);
+      const bsRaw = String(row.bigSmall || row.big_small || '').toLowerCase();
+      const bs = bsRaw.includes('big') ? 'Big' : (bsRaw.includes('small') ? 'Small' : (!Number.isNaN(num) ? (num >= 5 ? 'Big' : 'Small') : ''));
+
+      let colorVal = String(row.color || '');
+      if (!colorVal && !Number.isNaN(num)) {
+        if (num === 0) colorVal = 'Red, Violet';
+        else if (num === 5) colorVal = 'Green, Violet';
+        else if ([1, 3, 7, 9].includes(num)) colorVal = 'Green';
+        else if ([2, 4, 6, 8].includes(num)) colorVal = 'Red';
+      }
+      const lc = colorVal.toLowerCase();
+      const primaryColor = lc.includes('red') ? 'Red' : (lc.includes('green') ? 'Green' : '');
+      const colors = [];
+      if (lc.includes('red')) colors.push('Red');
+      if (lc.includes('green')) colors.push('Green');
+      if (lc.includes('violet')) colors.push('Violet');
+
+      return { period, bs, color: primaryColor, colors };
+    };
+
+    const recordMomentumStreak = (bucket, tag, count, startPeriod, endPeriod) => {
+      if (count < 4) return;
+      bucket.total++;
+
+      if (count > bucket.maxCount) {
+        bucket.maxCount = count;
+        bucket.maxTag = tag;
+        bucket.maxStartPeriod = startPeriod || '-';
+        bucket.maxEndPeriod = endPeriod || '-';
+      }
+      if (!bucket.minCount || count < bucket.minCount) {
+        bucket.minCount = count;
+        bucket.minTag = tag;
+      }
+
+      if (!bucket.byLength[count]) {
+        bucket.byLength[count] = { total: 0, byTag: {} };
+      }
+      bucket.byLength[count].total++;
+      bucket.byLength[count].byTag[tag] = (bucket.byLength[count].byTag[tag] || 0) + 1;
+    };
+
+    const getDynamicColor = (tag) => {
+      const t = String(tag || '').toLowerCase();
+      if (t === 'big' || t === 'green') return '#429e0d';
+      if (t === 'small') return '#1d63ed';
+      if (t === 'red') return '#ff1919';
+      if (t === 'violet') return '#7c3aed';
+      return '#1d63ed';
+    };
+
+    const formatFullMaxStreak = (tracker) =>
+      `<span class="green">${tracker.maxP}x Profit</span> / <span class="red">${tracker.maxL}x Loss</span>`;
+
+    const updateRangeButtonIndicators = () => {
+      document.querySelectorAll('.range-btn').forEach((btn) => {
+        const rk = btn.dataset.range;
+        btn.classList.toggle('active', rk === selectedRange);
+        btn.classList.toggle('has-data', Boolean(store.ranges[rk]?.loaded));
+      });
+    };
+
+    const renderFrequencySubTable = (title, bucket, tags) => {
+      if (!bucket.maxCount || bucket.maxCount < 4) {
+        return `
+          <div class="freq-subcard">
+            <div class="freq-subcard-title"><span>${title}</span></div>
+            <div style="color:#64748b;font-size:11px;padding:6px 2px;">No streak ≥ 4x loaded for this filter</div>
+          </div>
+        `;
+      }
+
+      const tagHeaders = tags
+        .map(t => `<th class="num-col" style="color:${getDynamicColor(t)};">${t}</th>`)
+        .join('');
+
+      const rowsHtml = [];
+      for (let len = 4; len <= bucket.maxCount; len++) {
+        const entry = bucket.byLength[len] || { total: 0, byTag: {} };
+        const tagCells = tags
+          .map(t => `<td class="num-col">${(entry.byTag[t] || 0).toLocaleString()}</td>`)
+          .join('');
+
+        rowsHtml.push(`
+          <tr>
+            <td class="blue">${len}x</td>
+            <td class="num-col"><strong>${entry.total.toLocaleString()}</strong></td>
+            ${tagCells}
+          </tr>
+        `);
+      }
+
+      return `
+        <div class="freq-subcard">
+          <div class="freq-subcard-title">
+            <span>${title}</span>
+            <span class="blue">4x – ${bucket.maxCount}x</span>
+          </div>
+          <table class="freq-table">
+            <thead>
+              <tr>
+                <th>Streak</th>
+                <th class="num-col">Total</th>
+                ${tagHeaders}
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml.join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    };
+
+    const renderStatsUI = () => {
+      const container = document.getElementById('cardsContainer');
+      const currentEntry = store.ranges[selectedRange] || createEmptyRangeEntry();
+      const stats = currentEntry.stats;
+
+      const renderPLCard = (title, obj, extraRow = '') => `
+        <div class="card">
+          <div class="card-title">${title} (${getRangeLabel(selectedRange)})</div>
+          <table class="stat-table six-col">
+            <thead>
+              <tr>
+                <th>Segment</th>
+                <th>Match</th>
+                <th>Win (Profit)</th>
+                <th>Lose (Loss)</th>
+                <th>Win Rate</th>
+                <th>Max Streak</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Overall</strong></td>
+                <td class="blue">${obj.all.total.toLocaleString()}</td>
+                <td class="green">${obj.all.profit.toLocaleString()}</td>
+                <td class="red">${obj.all.lose.toLocaleString()}</td>
+                <td><strong>${getWinRate(obj.all)}</strong></td>
+                <td>${formatFullMaxStreak(obj.all)}</td>
+              </tr>
+              <tr>
+                <td>Big Bias</td>
+                <td class="blue">${obj.big.total.toLocaleString()}</td>
+                <td class="green">${obj.big.profit.toLocaleString()}</td>
+                <td class="red">${obj.big.lose.toLocaleString()}</td>
+                <td>${getWinRate(obj.big)}</td>
+                <td>${formatFullMaxStreak(obj.big)}</td>
+              </tr>
+              <tr>
+                <td>Small Bias</td>
+                <td class="blue">${obj.small.total.toLocaleString()}</td>
+                <td class="green">${obj.small.profit.toLocaleString()}</td>
+                <td class="red">${obj.small.lose.toLocaleString()}</td>
+                <td>${getWinRate(obj.small)}</td>
+                <td>${formatFullMaxStreak(obj.small)}</td>
+              </tr>
+              ${extraRow}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      const bsM = stats.momentum.bs;
+      const colM = stats.momentum.color;
+
+      const bsMin = !bsM.minCount
+        ? 'None'
+        : `<span style="color:${getDynamicColor(bsM.minTag)};font-weight:700;">${bsM.minCount}x ${bsM.minTag}</span>`;
+      const bsMax = !bsM.maxCount
+        ? 'None'
+        : `<span style="color:${getDynamicColor(bsM.maxTag)};font-weight:700;">${bsM.maxCount}x ${bsM.maxTag}</span>`;
+      const bsMaxPeriodRange = !bsM.maxCount
+        ? '-'
+        : `<span class="period-badge">${bsM.maxStartPeriod} → ${bsM.maxEndPeriod}</span>`;
+
+      const colMin = !colM.minCount
+        ? 'None'
+        : `<span style="color:${getDynamicColor(colM.minTag)};font-weight:700;">${colM.minCount}x ${colM.minTag}</span>`;
+      const colMax = !colM.maxCount
+        ? 'None'
+        : `<span style="color:${getDynamicColor(colM.maxTag)};font-weight:700;">${colM.maxCount}x ${colM.maxTag}</span>`;
+      const colMaxPeriodRange = !colM.maxCount
+        ? '-'
+        : `<span class="period-badge">${colM.maxStartPeriod} → ${colM.maxEndPeriod}</span>`;
+
+      const momentumCard = `
+        <div class="card">
+          <div class="card-title">4. Momentum Streak — 4x to Max Streak (${getRangeLabel(selectedRange)})</div>
+          <table class="stat-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Total (≥4x)</th>
+                <th>Max Streak</th>
+                <th>Min Streak</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Big / Small</strong></td>
+                <td class="blue">${bsM.total.toLocaleString()}</td>
+                <td>${bsMax}</td>
+                <td>${bsMin}</td>
+              </tr>
+              <tr>
+                <td><strong>Color</strong></td>
+                <td class="blue">${colM.total.toLocaleString()}</td>
+                <td>${colMax}</td>
+                <td>${colMin}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="max-period-box">
+            <div class="max-period-item">
+              <div><strong>Top Max Streak (Big/Small):</strong> ${bsMax}</div>
+              <div><strong>Period Range:</strong> ${bsMaxPeriodRange}</div>
+            </div>
+            <div class="max-period-item">
+              <div><strong>Top Max Streak (Color):</strong> ${colMax}</div>
+              <div><strong>Period Range:</strong> ${colMaxPeriodRange}</div>
+            </div>
+          </div>
+
+          <div class="freq-tables-grid">
+            ${renderFrequencySubTable('Big / Small Frequency Table', bsM, ['Big', 'Small'])}
+            ${renderFrequencySubTable('Color Frequency Table', colM, ['Red', 'Green', 'Violet'])}
+          </div>
+        </div>
+      `;
+
+      container.innerHTML =
+        renderPLCard('1. ZigZag Strategy', stats.zigzag) +
+        renderPLCard('2. Double Strategy', stats.double) +
+        renderPLCard(
+          '3. 3 Same Colors Strategy',
+          stats.threeColors,
+          `<tr><td>Color Groups</td><td colspan="5" class="blue">${stats.threeColors.groups.toLocaleString()} groups detected</td></tr>`
+        ) +
+        momentumCard;
+    };
+
+    const syncProgressForSelectedRange = () => {
+      const entry = store.ranges[selectedRange];
+      const statusText = document.getElementById('statusText');
+      const progressNumbers = document.getElementById('progressNumbers');
+      const progressFill = document.getElementById('progressFill');
+
+      if (!entry || !entry.loaded) {
+        progressNumbers.innerText = '0 / 0 (0%)';
+        progressFill.style.width = '0%';
+        statusText.innerText = `Filter "${getRangeLabel(selectedRange)}" has no loaded data yet. Press Start Scan to fetch.`;
+        return;
+      }
+
+      const total = entry.targetRows || entry.scannedRows || 1;
+      const done = entry.scannedRows || 0;
+      const pct = Math.min(100, (done / total) * 100).toFixed(1);
+      progressNumbers.innerText = `${done.toLocaleString()} / ${total.toLocaleString()} (${pct}%)`;
+      progressFill.style.width = `${pct}%`;
+      statusText.innerText = entry.completed
+        ? `✅ ${getRangeLabel(selectedRange)} loaded from cache (${entry.analyzedCount.toLocaleString()} records). Press Start Scan to refresh.`
+        : `⏸ Partial data cached for ${getRangeLabel(selectedRange)} (${entry.analyzedCount.toLocaleString()} records).`;
+    };
+
+    async function startTargetedScan() {
+      if (isRunning) return;
+      isRunning = true;
+      shouldStop = false;
+
+      const activeRange = selectedRange;
+      const freshEntry = createEmptyRangeEntry();
+      freshEntry.loaded = true;
+      store.ranges[activeRange] = freshEntry;
+      updateRangeButtonIndicators();
+      renderStatsUI();
+
+      const startBtn = document.getElementById('startBtn');
+      const stopBtn = document.getElementById('stopBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const statusText = document.getElementById('statusText');
+      const progressNumbers = document.getElementById('progressNumbers');
+      const progressFill = document.getElementById('progressFill');
+
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      resetBtn.disabled = true;
+      statusText.innerText = `Preparing ${getRangeLabel(activeRange)} query...`;
+
+      try {
+        let cutoffPeriod = null;
+        const cutoffMs = getCutoffTimestampMs(activeRange);
+
+        if (activeRange !== 'all') {
+          const { data: latestRow } = await _supabase
+            .from('wingo_results')
+            .select('period')
+            .order('period', { ascending: false })
+            .limit(1);
+
+          const latestPeriod = latestRow?.[0]?.period || '';
+          cutoffPeriod = buildCutoffPeriodString(activeRange, latestPeriod);
+        }
+
+        let countQuery = _supabase
+          .from('wingo_results')
+          .select('*', { count: 'exact', head: true });
+
+        if (cutoffPeriod) {
+          countQuery = countQuery.gte('period', cutoffPeriod);
+        }
+
+        const { count: targetCount, error: countErr } = await countQuery;
+        if (countErr) throw countErr;
+        const totalRows = targetCount || 0;
+        freshEntry.targetRows = totalRows;
+
+        if (totalRows === 0) {
+          freshEntry.completed = true;
+          saveStore(store);
+          progressNumbers.innerText = '0 / 0 (100%)';
+          progressFill.style.width = '100%';
+          statusText.innerText = `No records found in ${getRangeLabel(activeRange)}.`;
+          return;
+        }
+
+        let offset = 0;
+        let processed = 0;
+        let analyzedCount = 0;
+
+        let tailBuffer = [];
+        let doubleSkipRemaining = 0;
+        let colorSkipRemaining = 0;
+        let pending3Color = false;
+
+        let curBsTag = '', curBsRun = 0, curBsStartPeriod = '', curBsEndPeriod = '';
+        const colorTags = ['Red', 'Green', 'Violet'];
+        const curColorState = {
+          Red: { run: 0, startPeriod: '', endPeriod: '' },
+          Green: { run: 0, startPeriod: '', endPeriod: '' },
+          Violet: { run: 0, startPeriod: '', endPeriod: '' }
+        };
+
+        while (offset < totalRows && !shouldStop) {
+          if (selectedRange === activeRange) {
+            statusText.innerText = `Fetching ${getRangeLabel(activeRange)}: ${offset.toLocaleString()} – ${Math.min(offset + BATCH_SIZE, totalRows).toLocaleString()}...`;
+          }
+
+          let dataQuery = _supabase
+            .from('wingo_results')
+            .select('period, number, bigSmall, color, created_at')
+            .order('period', { ascending: true })
+            .range(offset, offset + BATCH_SIZE - 1);
+
+          if (cutoffPeriod) {
+            dataQuery = dataQuery.gte('period', cutoffPeriod);
+          }
+
+          const { data, error } = await dataQuery;
+          if (error) throw error;
+          if (!data || data.length === 0) break;
+
+          const preciseRows = (activeRange === '24h' && cutoffMs)
+            ? data.filter((r) => {
+                const ts = extractRowTimestampMs(r);
+                return ts === null || ts >= cutoffMs;
+              })
+            : data;
+
+          analyzedCount += preciseRows.length;
+          const normalized = preciseRows.map(normalizeRow);
+          const stream = [...tailBuffer, ...normalized];
+          const startIdx = tailBuffer.length;
+          const stObj = freshEntry.stats;
+
+          for (let i = startIdx; i < stream.length; i++) {
+            const cur = stream[i];
+
+            if (cur.bs && cur.bs === curBsTag) {
+              curBsRun++;
+              curBsEndPeriod = cur.period;
+            } else {
+              if (curBsTag) {
+                recordMomentumStreak(stObj.momentum.bs, curBsTag, curBsRun, curBsStartPeriod, curBsEndPeriod);
+              }
+              curBsTag = cur.bs;
+              curBsRun = cur.bs ? 1 : 0;
+              curBsStartPeriod = cur.period;
+              curBsEndPeriod = cur.period;
+            }
+
+            for (const tag of colorTags) {
+              const st = curColorState[tag];
+              if (cur.colors.includes(tag)) {
+                if (st.run === 0) st.startPeriod = cur.period;
+                st.run++;
+                st.endPeriod = cur.period;
+              } else {
+                if (st.run > 0) {
+                  recordMomentumStreak(stObj.momentum.color, tag, st.run, st.startPeriod, st.endPeriod);
+                }
+                st.run = 0;
+                st.startPeriod = '';
+                st.endPeriod = '';
+              }
+            }
+
+            if (i < 3) continue;
+            const r1 = stream[i - 3];
+            const r2 = stream[i - 2];
+            const r3 = stream[i - 1];
+            const r4 = stream[i];
+            const prev = i >= 4 ? stream[i - 4] : null;
+
+            if (r1.bs && r2.bs && r3.bs && r4.bs) {
+              const isStart = !prev || !prev.bs || prev.bs === r1.bs;
+              const isBSB = isStart && r1.bs === 'Big' && r2.bs === 'Small' && r3.bs === 'Big';
+              const isSBS = isStart && r1.bs === 'Small' && r2.bs === 'Big' && r3.bs === 'Small';
+              if (isBSB || isSBS) {
+                const win = (isBSB && r4.bs === 'Small') || (isSBS && r4.bs === 'Big');
+                pushPL(stObj.zigzag.all, win);
+                if (isBSB) pushPL(stObj.zigzag.big, win);
+                else pushPL(stObj.zigzag.small, win);
+              }
+            }
+
+            if (doubleSkipRemaining > 0) {
+              doubleSkipRemaining--;
+            } else if (r1.bs && r2.bs && r3.bs && r4.bs) {
+              const opp = r1.bs === 'Big' ? 'Small' : 'Big';
+              if (r1.bs === r2.bs && r3.bs === opp) {
+                const win = r4.bs === opp;
+                pushPL(stObj.double.all, win);
+                if (r1.bs === 'Big') pushPL(stObj.double.big, win);
+                else pushPL(stObj.double.small, win);
+                doubleSkipRemaining = win ? 2 : 1;
+              }
+            }
+
+            if (colorSkipRemaining > 0) {
+              colorSkipRemaining--;
+            } else if (r2.color && r3.color && r4.color && r2.color === r3.color && r3.color === r4.color) {
+              stObj.threeColors.groups++;
+              pending3Color = true;
+              colorSkipRemaining = 2;
+            }
+
+            if (pending3Color && r1.bs && r2.bs && r3.bs && r4.bs) {
+              const targetPair = r1.bs === 'Small' ? 'Big' : 'Small';
+              if (r2.bs === targetPair && r3.bs === targetPair) {
+                const win = r4.bs === targetPair;
+                pushPL(stObj.threeColors.all, win);
+                if (targetPair === 'Big') pushPL(stObj.threeColors.big, win);
+                else pushPL(stObj.threeColors.small, win);
+                pending3Color = false;
+              }
+            }
+          }
+
+          tailBuffer = stream.slice(-10);
+          processed += data.length;
+          offset += BATCH_SIZE;
+
+          freshEntry.scannedRows = processed;
+          freshEntry.analyzedCount = analyzedCount;
+
+          if (selectedRange === activeRange) {
+            const pct = totalRows > 0 ? Math.min(100, (processed / totalRows) * 100).toFixed(1) : 100;
+            progressNumbers.innerText = `${processed.toLocaleString()} / ${totalRows.toLocaleString()} (${pct}%)`;
+            progressFill.style.width = `${pct}%`;
+          }
+
+          if (processed % 3000 === 0 || processed >= totalRows) {
+            saveStore(store);
+            if (selectedRange === activeRange) renderStatsUI();
+          }
+          await new Promise(r => setTimeout(r, 10));
+        }
+
+        if (!shouldStop) {
+          const stObj = freshEntry.stats;
+          if (curBsTag) {
+            recordMomentumStreak(stObj.momentum.bs, curBsTag, curBsRun, curBsStartPeriod, curBsEndPeriod);
+          }
+          for (const tag of colorTags) {
+            const st = curColorState[tag];
+            if (st.run > 0) {
+              recordMomentumStreak(stObj.momentum.color, tag, st.run, st.startPeriod, st.endPeriod);
+            }
+          }
+          freshEntry.completed = true;
+          freshEntry.updatedAt = new Date().toISOString();
+          saveStore(store);
+          updateRangeButtonIndicators();
+          if (selectedRange === activeRange) {
+            renderStatsUI();
+            statusText.innerText = `✅ Completed (${getRangeLabel(activeRange)})! ${analyzedCount.toLocaleString()} records analyzed & saved.`;
+          }
+        } else {
+          freshEntry.updatedAt = new Date().toISOString();
+          saveStore(store);
+          if (selectedRange === activeRange) {
+            statusText.innerText = `⏹ Stopped at ${processed.toLocaleString()} records (saved to storage).`;
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        if (selectedRange === activeRange) {
+          statusText.innerText = `❌ Error: ${err.message || 'Failed to fetch data'}`;
+        }
+      } finally {
+        isRunning = false;
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        resetBtn.disabled = false;
+      }
+    }
+
+    function resetAllData() {
+      if (isRunning) return;
+      store = createInitialStore();
+      store.selectedRange = selectedRange;
+      localStorage.removeItem(STORAGE_KEY);
+      saveStore(store);
+      updateRangeButtonIndicators();
+      renderStatsUI();
+      syncProgressForSelectedRange();
+      document.getElementById('statusText').innerText = 'All cached data cleared. Press Start Scan to fetch again.';
+    }
+
+    document.querySelectorAll('.range-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedRange = btn.dataset.range;
+        store.selectedRange = selectedRange;
+        saveStore(store);
+        updateRangeButtonIndicators();
+        renderStatsUI();
+        if (!isRunning) {
+          syncProgressForSelectedRange();
+        }
+      });
+    });
+
+    document.getElementById('startBtn').addEventListener('click', startTargetedScan);
+    document.getElementById('stopBtn').addEventListener('click', () => { shouldStop = true; });
+    document.getElementById('resetBtn').addEventListener('click', resetAllData);
+
+    updateRangeButtonIndicators();
+    renderStatsUI();
+    syncProgressForSelectedRange();
+  </script>
+</body>
+</html>
