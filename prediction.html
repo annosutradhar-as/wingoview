@@ -466,7 +466,7 @@
     .combo-col-center { text-align: center; }
     .combo-col-right { text-align: right; }
 
-    /* Recent Match Section */
+    /* Predicted History Section */
     .recent-section {
       margin-top: 18px;
     }
@@ -537,7 +537,7 @@
     }
     .recent-table-head {
       display: grid;
-      grid-template-columns: 74px minmax(0, 1.1fr) minmax(0, 1.35fr) 68px;
+      grid-template-columns: minmax(0, 1.1fr) 74px minmax(0, 1.35fr) 68px;
       align-items: center;
       padding: 2px 8px 8px;
       font-weight: 700;
@@ -556,12 +556,12 @@
     .match-row {
       position: relative;
       display: grid;
-      grid-template-columns: 70px minmax(0, 1.1fr) minmax(0, 1.35fr) 60px;
+      grid-template-columns: minmax(0, 1.1fr) 70px minmax(0, 1.35fr) 60px;
       align-items: center;
       background: #f1f3f5;
       border-radius: 8px;
       padding: 4px 8px 4px 11px;
-	  font-size: 11px;
+      font-size: 11px;
       font-weight: 700;
       color: #090d16;
       gap: 6px;
@@ -675,15 +675,15 @@
 
     <div class="recent-section" id="recentSection">
       <div class="recent-header-row">
-        <div class="recent-label">Recent Match</div>
+        <div class="recent-label">Predicted History</div>
         <span class="recent-count-badge" id="recentCountBadge">0 Matches</span>
       </div>
       <div class="tabs-bar" id="tabsRow" role="tablist"></div>
 
       <div class="recent-table-card">
         <div class="recent-table-head">
-          <span>Signal</span>
           <span>Period</span>
+          <span>Signal</span>
           <span>Matched Cond.</span>
           <span class="col-right">Result</span>
         </div>
@@ -946,9 +946,9 @@
       const comboMap = new Map();
 
       const strengthStats = {
-        "5/5": { label: "5/5", total: 0, win: 0, lose: 0 },
-        "4/5": { label: "4/5", total: 0, win: 0, lose: 0 },
-        "3/5": { label: "3/5", total: 0, win: 0, lose: 0 }
+        "5/5": { label: "5/5", total: 0, win: 0, lose: 0, bigTotal: 0, bigWin: 0, bigLose: 0, smallTotal: 0, smallWin: 0, smallLose: 0 },
+        "4/5": { label: "4/5", total: 0, win: 0, lose: 0, bigTotal: 0, bigWin: 0, bigLose: 0, smallTotal: 0, smallWin: 0, smallLose: 0 },
+        "3/5": { label: "3/5", total: 0, win: 0, lose: 0, bigTotal: 0, bigWin: 0, bigLose: 0, smallTotal: 0, smallWin: 0, smallLose: 0 }
       };
 
       const singleCondStats = {
@@ -992,6 +992,16 @@
           strengthStats[ratioKey].total++;
           if (isProfit) strengthStats[ratioKey].win++;
           else strengthStats[ratioKey].lose++;
+
+          if (predObj.prediction === "Big") {
+            strengthStats[ratioKey].bigTotal++;
+            if (isProfit) strengthStats[ratioKey].bigWin++;
+            else strengthStats[ratioKey].bigLose++;
+          } else if (predObj.prediction === "Small") {
+            strengthStats[ratioKey].smallTotal++;
+            if (isProfit) strengthStats[ratioKey].smallWin++;
+            else strengthStats[ratioKey].smallLose++;
+          }
         }
 
         const comboKey = predObj.winningConditions.join(" + ");
@@ -1011,8 +1021,9 @@
         matchesLog.push({
           bias: predObj.prediction,
           period: actualNextRow.period,
-          entrySide: predObj.prediction,
-          matchedCondText: `${predObj.winningConditions.join(", ")} (${predObj.winningConditions.length}/5)`,
+          actualResult: actualNextRow.bs,
+          strengthRatio: ratioKey,
+          matchedCondText: `${predObj.winningConditions.join(", ")} (${predObj.winningConditions.length}/5) > ${actualNextRow.bs}`,
           isWin: isProfit,
           result: isProfit ? "PROFIT" : "LOSE",
           orderSeq: ++seqCounter
@@ -1035,7 +1046,9 @@
         const s = strengthStats[k];
         return {
           ...s,
-          winRate: s.total > 0 ? Math.round((s.win / s.total) * 100) : 0
+          winRate: s.total > 0 ? Math.round((s.win / s.total) * 100) : 0,
+          bigWinRate: s.bigTotal > 0 ? Math.round((s.bigWin / s.bigTotal) * 100) : 0,
+          smallWinRate: s.smallTotal > 0 ? Math.round((s.smallWin / s.smallTotal) * 100) : 0
         };
       });
 
@@ -1096,9 +1109,9 @@
         bigBias: { total: 0, profit: 0, lose: 0, currentStreak: "0x", maxProfitStreak: 0, maxLoseStreak: 0, recentPL: [] },
         smallBias: { total: 0, profit: 0, lose: 0, currentStreak: "0x", maxProfitStreak: 0, maxLoseStreak: 0, recentPL: [] },
         strengthList: [
-          { label: "5/5", total: 0, win: 0, lose: 0, winRate: 0 },
-          { label: "4/5", total: 0, win: 0, lose: 0, winRate: 0 },
-          { label: "3/5", total: 0, win: 0, lose: 0, winRate: 0 }
+          { label: "5/5", total: 0, win: 0, lose: 0, winRate: 0, bigTotal: 0, bigWin: 0, bigLose: 0, bigWinRate: 0, smallTotal: 0, smallWin: 0, smallLose: 0, smallWinRate: 0 },
+          { label: "4/5", total: 0, win: 0, lose: 0, winRate: 0, bigTotal: 0, bigWin: 0, bigLose: 0, bigWinRate: 0, smallTotal: 0, smallWin: 0, smallLose: 0, smallWinRate: 0 },
+          { label: "3/5", total: 0, win: 0, lose: 0, winRate: 0, bigTotal: 0, bigWin: 0, bigLose: 0, bigWinRate: 0, smallTotal: 0, smallWin: 0, smallLose: 0, smallWinRate: 0 }
         ],
         combinations: [],
         singleConditionsList: [],
@@ -1197,6 +1210,16 @@
             <span>Win: <span class="num-green">${s.win}</span></span>
             <span>Lose: <span class="num-red">${s.lose}</span></span>
           </div>
+          <div style="border-top: 1px dashed #cbd5e1; margin-top: 3px; padding-top: 5px; display: flex; flex-direction: column; gap: 4px;">
+            <div class="strength-stat-row" style="font-size: 10.5px;">
+              <span style="color:#429e0d; font-weight:800;">Big (${s.bigTotal}):</span>
+              <span><span class="num-green">${s.bigWin}W</span> / <span class="num-red">${s.bigLose}L</span> (<span style="color:${s.bigWinRate >= 50 ? '#429e0d' : '#ff1919'};">${s.bigWinRate}%</span>)</span>
+            </div>
+            <div class="strength-stat-row" style="font-size: 10.5px;">
+              <span style="color:#1d63ed; font-weight:800;">Small (${s.smallTotal}):</span>
+              <span><span class="num-green">${s.smallWin}W</span> / <span class="num-red">${s.smallLose}L</span> (<span style="color:${s.smallWinRate >= 50 ? '#429e0d' : '#ff1919'};">${s.smallWinRate}%</span>)</span>
+            </div>
+          </div>
         </div>
       `).join("");
 
@@ -1285,14 +1308,20 @@
         }
       }
 
-      // Tabs for Recent Match (All, Big Bias, Small Bias)
+      // Tabs for Predicted History (All, Big Bias, Small Bias, 5/5, 4/5, 3/5)
       const tabsRow = document.getElementById("tabsRow");
-      const availableTabs = ["All", "Big", "Small"];
+      const availableTabs = ["All", "Big", "Small", "5/5", "4/5", "3/5"];
       if (!availableTabs.includes(appState.recentTab)) appState.recentTab = "All";
+
+      const getTabLabel = (key) => {
+        if (key === "All") return "All";
+        if (key === "Big" || key === "Small") return `${key} Bias`;
+        return key;
+      };
 
       tabsRow.innerHTML = availableTabs.map(tabKey => `
         <button class="tab-item ${appState.recentTab === tabKey ? "active" : ""}" data-tab="${tabKey}" type="button" role="tab">
-          ${tabKey === "All" ? "All" : `${tabKey} Bias`}
+          ${getTabLabel(tabKey)}
         </button>
       `).join("");
 
@@ -1309,6 +1338,8 @@
         rows = rows.filter(m => m.bias === "Big");
       } else if (appState.recentTab === "Small") {
         rows = rows.filter(m => m.bias === "Small");
+      } else if (["5/5", "4/5", "3/5"].includes(appState.recentTab)) {
+        rows = rows.filter(m => m.strengthRatio === appState.recentTab);
       }
 
       document.getElementById("recentCountBadge").innerText = `${rows.length.toLocaleString()} Matches`;
@@ -1319,11 +1350,17 @@
         // Limitless rendering of all loaded matches in recentList
         listEl.innerHTML = rows.map(m => {
           const isP = m.result === "PROFIT" || m.isWin === true;
+          const condBase = m.matchedCondText ? m.matchedCondText.replace(/ > (Big|Small)$/, "") : "-";
+          const actualOutcome = m.actualResult || m.entrySide;
+          const outcomeColor = actualOutcome === "Big" ? "#429e0d" : (actualOutcome === "Small" ? "#1d63ed" : "#090d16");
+          const condHtml = actualOutcome
+            ? `${condBase} &gt; <strong style="color:${outcomeColor};">${actualOutcome}</strong>`
+            : condBase;
           return `
             <div class="match-row ${isP ? "profit" : "lose"}">
-              <span>${m.bias || "Avg"}</span>
               <span>${m.period || "-"}</span>
-              <span title="${m.matchedCondText || ''}">${m.matchedCondText || "-"}</span>
+              <span>${m.bias || "Avg"}</span>
+              <span title="${m.matchedCondText || ''}">${condHtml}</span>
               <span class="col-right"><span class="badge-res ${isP ? "badge-p" : "badge-l"}">${isP ? "Profit" : "Lose"}</span></span>
             </div>
           `;
