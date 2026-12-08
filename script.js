@@ -167,12 +167,19 @@ function startWinGoTimer() {
         const now = new Date();
         const totalSeconds = now.getSeconds();
         let remainingSeconds = 30 - (totalSeconds % 30);
-        
+
         if (remainingSeconds === 30) remainingSeconds = 0;
 
         const secStr = remainingSeconds < 10 ? '0' + remainingSeconds : String(remainingSeconds);
         if (timerDisplay) {
             timerDisplay.innerText = '00:' + secStr;
+
+            // শেষ ৫ সেকেন্ড (1 থেকে 5 সেকেন্ড) লাল কালার
+            if (remainingSeconds > 0 && remainingSeconds <= 5) {
+                timerDisplay.classList.add("timer-urgent");
+            } else {
+                timerDisplay.classList.remove("timer-urgent");
+            }
         }
 
         if (remainingSeconds === 0 || remainingSeconds === 1) {

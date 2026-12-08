@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realtime Prediction Analytics - WingoView</title>
+  <link rel="icon" type="image/x-icon" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbzZnjuLOeSxOqARJTCN5Rc-Mr-XLaTs2ErW5t95zUl_0bqrVPZBdEW8A&s=10" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Roboto', sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 18px 16px 36px;
+      background: #f4f7f9;
+      color: #090d16;
+      font-size: 12px;
+    }
+    .page-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* Header Bar with Space Between */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .brand-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-logo {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      line-height: 1.2;
+      user-select: none;
+      cursor: pointer;
+    }
+    .brand-wingo {
+      color: #1d63ed;
+    }
+    .brand-view {
+      color: #090d16;
+    }
+    .brand-pill {
+      background: #429e0d;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgb(76 202 28 / 22%);
+      user-select: none;
+      white-space: nowrap;
+    }
+    .realtime-timer-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      color: #1d63ed;
+      border: 1.5px solid #1d63ed;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+    .realtime-timer-badge.danger {
+      background: #fef2f2;
+      color: #ff1919;
+      border-color: #ff1919;
+      box-shadow: 0 3px 12px rgba(255, 25, 25, 0.22);
+    }
+    .back-link {
+      text-decoration: none;
+      color: #1d63ed;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1.3px solid #1d63ed;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+      transition: all 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .back-link:hover {
+      background: #1d63ed;
+      color: #ffffff;
+    }
+    @media (max-width: 600px) {
+      .top-bar {
+        flex-wrap: wrap;
+      }
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 14px;
+      padding: 0 2px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Live Next Signal Box */
+    .live-signal-banner {
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border: 1.5px solid #1d63ed;
+      border-radius: 14px;
+      padding: 11px 14px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      gap: 10px;
+    }
+    .live-signal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .live-signal-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #090d16;
+    }
+    .live-signal-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      background: #1d63ed;
+    }
+    .live-signal-pill.big { background: #429e0d; }
+    .live-signal-pill.small { background: #1d63ed; }
+    .live-signal-pill.equal { background: #64748b; }
+
+    /* Live 5-Condition Breakdown Chips */
+    .live-votes-breakdown {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+    }
+    @media (max-width: 560px) {
+      .live-votes-breakdown {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    .vote-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 6px;
+      border-radius: 9px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      text-align: center;
+    }
+    .vote-chip.vote-big {
+      background: #f0fdf4;
+      border-color: #86efac;
+    }
+    .vote-chip.vote-small {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+    .vote-chip-name {
+      font-size: 10px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 2px;
+    }
+    .vote-chip-val {
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .vote-chip.vote-big .vote-chip-val { color: #429e0d; }
+    .vote-chip.vote-small .vote-chip-val { color: #1d63ed; }
+    .vote-chip.vote-none .vote-chip-val { color: #94a3b8; }
+
+    /* Prediction Card */
+    .cards-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .strategy-card {
+      position: relative;
+      border: 1.5px solid #1d63ed;
+      border-radius: 16px;
+      background: #ffffff;
+      padding-top: 16px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      font-size: 12px;
+    }
+    .card-floating-title {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(to bottom, #f4f7f9 54%, #ffffff 54%);
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1d63ed;
+      white-space: nowrap;
+      line-height: 1.3;
+      border-radius: 10px;
+    }
+    .card-top-body {
+      padding: 4px 12px 10px;
+    }
+    .top-summary-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #090d16;
+      white-space: nowrap;
+      flex-wrap: wrap;
+    }
+    .num-blue { color: #1d63ed; font-weight: 700; }
+    .num-green { color: #429e0d; font-weight: 700; }
+    .num-red { color: #ff1919; font-weight: 700; }
+    .sub-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #090d16;
+      margin-bottom: 6px;
+    }
+    .bubbles-track {
+      background: #eceef2;
+      border-radius: 10px;
+      padding: 7px 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4.5px;
+      min-height: 30px;
+    }
+    .bubble {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .bubble-p { background: #429e0d; }
+    .bubble-l { background: #ff1919; }
+
+    /* Connected Bottom Bias Boxes */
+    .bias-split {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      margin-top: 6px;
+    }
+    .bias-panel {
+      position: relative;
+      border-top: 1.5px solid #1d63ed;
+      padding: 15px 9px 12px;
+      background: #ffffff;
+      font-size: 11px;
+      min-width: 0;
+    }
+    .bias-panel:first-child {
+      border-right: 1.5px solid #1d63ed;
+      border-bottom-left-radius: 14px;
+    }
+    .bias-panel:last-child {
+      border-bottom-right-radius: 14px;
+    }
+    .bias-floating-title {
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1d63ed;
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+    .bias-single-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #090d16;
+      margin-bottom: 8px;
+      white-space: nowrap;
+      flex-wrap: wrap;
+    }
+    .bias-sub-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #090d16;
+      margin-bottom: 6px;
+    }
+
+    /* Strength Ratio (5/5, 4/5, 3/5) Section */
+    .strength-section {
+      margin-top: 20px;
+    }
+    .strength-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 6px 12px 12px;
+    }
+    @media (max-width: 600px) {
+      .strength-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .strength-box {
+      background: #f8fafc;
+      border: 1.2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .strength-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: #1d63ed;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 5px;
+    }
+    .strength-stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #090d16;
+    }
+
+    /* Condition Combination Analytics Section */
+    .combo-section {
+      margin-top: 20px;
+    }
+    .combo-card-body {
+      padding: 4px 12px 12px;
+    }
+    .combo-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .combo-tab-btn {
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1.2px solid #3b82f6;
+      background: #ffffff;
+      color: #1d63ed;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .combo-tab-btn:hover {
+      background: #eff6ff;
+    }
+    .combo-tab-btn.active {
+      background: #1d63ed;
+      color: #ffffff;
+      border-color: #1d63ed;
+      font-weight: 700;
+    }
+    .combo-table-wrap {
+      background: #f1f3f5;
+      border-radius: 10px;
+      padding: 8px 10px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .combo-head-row, .combo-data-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) 46px 52px 52px 62px;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 4px;
+    }
+    .combo-head-row {
+      font-weight: 700;
+      color: #1d63ed;
+      border-bottom: 1px solid #d1d5db;
+      padding-bottom: 6px;
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+    .combo-data-row {
+      font-weight: 600;
+      color: #090d16;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 11px;
+    }
+    .combo-data-row:last-child {
+      border-bottom: none;
+    }
+    .combo-data-row:hover {
+      background: #ffffff;
+      border-radius: 6px;
+    }
+    .combo-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .cond-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: #e0e7ff;
+      color: #1e40af;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .combo-col-center { text-align: center; }
+    .combo-col-right { text-align: right; }
+
+    /* Recent Match Section */
+    .recent-section {
+      margin-top: 18px;
+    }
+    .recent-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .recent-label {
+      font-size: 16px;
+      font-weight: 700;
+      color: #090d16;
+      line-height: 1.3;
+    }
+    .recent-count-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1d63ed;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .tabs-bar {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+    }
+    .tab-item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 10px;
+      font-size: 11px;
+      background: #ffffff;
+      border: 1.2px solid #3b82f6;
+      border-radius: 999px;
+      color: #1d63ed;
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      transition: all 0.15s ease;
+    }
+    .tab-item:hover {
+      background: #eff6ff;
+    }
+    .tab-item.active {
+      background: #1d63ed;
+      border-color: #1d63ed;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 3px 8px rgba(29, 99, 237, 0.25);
+    }
+
+    .recent-table-card {
+      border: 1.5px solid #1d63ed;
+      border-radius: 16px;
+      background: #ffffff;
+      padding: 12px 10px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+    .recent-table-head {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1.1fr) minmax(0, 1.35fr) 68px;
+      align-items: center;
+      padding: 2px 8px 8px;
+      font-weight: 700;
+      color: #090d16;
+      gap: 6px;
+    }
+    .recent-list {
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 4px;
+      padding-right: 2px;
+    }
+    .match-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 70px minmax(0, 1.1fr) minmax(0, 1.35fr) 60px;
+      align-items: center;
+      background: #f1f3f5;
+      border-radius: 8px;
+      padding: 4px 8px 4px 11px;
+	  font-size: 11px;
+      font-weight: 700;
+      color: #090d16;
+      gap: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .match-row > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .match-row::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #1d63ed;
+    }
+    .match-row.profit::before { background: #3d990a; }
+    .match-row.lose::before { background: #f51414; }
+    .badge-res {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 60px;
+      padding: 3px 0;
+      border-radius: 27px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1;
+      text-align: center;
+    }
+    .badge-p { background: #3d990a; }
+    .badge-l { background: #f51414; }
+    .col-right { text-align: right; }
+
+    .load-more-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid #6f79876b;
+      background: #f4f7f9;
+      color: #475569;
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .load-more-btn:hover:not(:disabled) {
+      background: #eff6ff;
+    }
+    .load-more-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="top-bar">
+      <div class="brand-group">
+        <div class="brand-logo" onclick="window.open('https://wingoview.pages.dev/')">
+          <span class="brand-wingo">Wingo</span><span class="brand-view">View</span>
+        </div>
+        <span class="brand-pill">Future Signal</span>
+      </div>
+
+      <div class="realtime-timer-badge" id="realtimeTimerBadge" title="30S Period Timer">
+        <span id="realtimeTimerText">00:30</span>
+      </div>
+
+      <a href="index.html" class="back-link">← Back to Dashboard</a>
+    </div>
+
+    <div class="status-bar">
+      <span>Records Loaded: <strong id="loadedRowsCount">0</strong></span>
+      <button class="load-more-btn" id="loadMoreBtn" type="button">⬇ Load More History (100)</button>
+      <span id="lastUpdatedText">Updating...</span>
+    </div>
+
+    <div class="live-signal-banner">
+      <div class="live-signal-top">
+        <span class="live-signal-title">Overall Statistics Entry (Next Period <span id="nextPeriodLabel" class="num-blue">----</span>):</span>
+        <span class="live-signal-pill" id="liveNextPredictionPill">Calculating...</span>
+      </div>
+      <div class="live-votes-breakdown" id="liveVotesBreakdown"></div>
+    </div>
+
+    <div class="cards-wrap" id="cardsContainer"></div>
+
+    <!-- 5/5, 4/5, 3/5 Win/Loss Section -->
+    <div class="strength-section" id="strengthSection">
+      <div class="strategy-card">
+        <div class="card-floating-title">5/5, 4/5, 3/5 Win / Loss Breakdown</div>
+        <div class="strength-grid" id="strengthGrid"></div>
+      </div>
+    </div>
+
+    <!-- 5-Condition Combination Performance Section -->
+    <div class="combo-section" id="comboSection">
+      <div class="strategy-card">
+        <div class="card-floating-title">5-Condition Combination Win/Loss Analysis</div>
+        <div class="combo-card-body">
+          <div class="combo-tabs" id="comboTabsRow"></div>
+          <div class="combo-table-wrap" id="comboTableContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="recent-section" id="recentSection">
+      <div class="recent-header-row">
+        <div class="recent-label">Recent Match</div>
+        <span class="recent-count-badge" id="recentCountBadge">0 Matches</span>
+      </div>
+      <div class="tabs-bar" id="tabsRow" role="tablist"></div>
+
+      <div class="recent-table-card">
+        <div class="recent-table-head">
+          <span>Signal</span>
+          <span>Period</span>
+          <span>Matched Cond.</span>
+          <span class="col-right">Result</span>
+        </div>
+        <div class="recent-list" id="recentList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://uyiqnufwstoxjipkefob.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_lG_mg0Pd_pNRzuGM0wQW2Q_vg5TRXyu';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const STATE_KEY = "wingoview_prediction_page_state_v4";
+    const PAGE_SIZE = 100;
+
+    let currentPage = 0;
+    let isLoading = false;
+    let hasMore = true;
+    let gameData = [];
+
+    let appState = {
+      recentTab: "All",
+      comboSortTab: "MostWin",
+      latestData: null
+    };
+
+    const saveState = (next) => {
+      appState = { ...appState, ...next };
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify({
+          recentTab: appState.recentTab,
+          comboSortTab: appState.comboSortTab
+        }));
+      } catch {}
+    };
+
+    const loadSavedState = () => {
+      try {
+        const raw = localStorage.getItem(STATE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.recentTab) appState.recentTab = parsed.recentTab;
+          if (parsed.comboSortTab) appState.comboSortTab = parsed.comboSortTab;
+        }
+      } catch {}
+    };
+
+    const updateRealtimeTimer = () => {
+      const el = document.getElementById("realtimeTimerText");
+      const badge = document.getElementById("realtimeTimerBadge");
+      if (!el) return;
+      const nowSec = new Date().getSeconds();
+      const rem = 30 - (nowSec % 30);
+      const displaySec = rem === 30 ? 30 : rem;
+      el.textContent = `00:${String(displaySec).padStart(2, "0")}`;
+      if (badge) {
+        badge.classList.toggle("danger", displaySec <= 5);
+      }
+    };
+
+    const parsePeriodBigInt = (periodStr) => {
+      const digits = String(periodStr || "").replace(/\D/g, "");
+      if (!digits) return 0n;
+      try { return BigInt(digits); } catch { return BigInt(digits.slice(0, 18) || "0"); }
+    };
+
+    const comparePeriodDesc = (a, b) => {
+      const pa = parsePeriodBigInt(a?.period);
+      const pb = parsePeriodBigInt(b?.period);
+      if (pb > pa) return 1;
+      if (pb < pa) return -1;
+      return (b?.orderSeq ?? 0) - (a?.orderSeq ?? 0);
+    };
+
+    const normalizeRow = (row, fallbackIdx = 0) => {
+      const period = String(row.period ?? "").replace(/\D/g, "").trim() || String(fallbackIdx).padStart(6, "0");
+      const num = Number(row.number);
+      const bigSmall = row.bigSmall || row.big_small || (!Number.isNaN(num) ? (num >= 5 ? "Big" : "Small") : "");
+      const bs = bigSmall.toLowerCase().includes("big") ? "Big" : (bigSmall.toLowerCase().includes("small") ? "Small" : "");
+      return {
+        period,
+        number: !Number.isNaN(num) ? num : NaN,
+        bs
+      };
+    };
+
+    const calcStreak = (results) => {
+      if (!Array.isArray(results) || results.length === 0) {
+        return { current: "0x", currentType: "NONE", maxP: 0, maxL: 0 };
+      }
+      let maxP = 0, maxL = 0, runP = 0, runL = 0;
+      for (const r of results) {
+        if (r === "P") { runP++; runL = 0; if (runP > maxP) maxP = runP; }
+        else { runL++; runP = 0; if (runL > maxL) maxL = runL; }
+      }
+      const newestFirst = [...results].reverse();
+      const latestOutcome = newestFirst[0];
+      let currentCount = 0;
+      for (const r of newestFirst) {
+        if (r === latestOutcome) currentCount++;
+        else break;
+      }
+      return { current: `${currentCount}x`, currentType: latestOutcome === "P" ? "P" : "L", maxP, maxL };
+    };
+
+    const buildBiasBlock = (results, limit) => {
+      const safeResults = Array.isArray(results) ? results : [];
+      let profit = 0, lose = 0;
+      for (const r of safeResults) {
+        if (r === "P") profit++;
+        else lose++;
+      }
+      const streak = calcStreak(safeResults);
+      return {
+        total: profit + lose,
+        profit,
+        lose,
+        currentStreak: streak.current,
+        currentType: streak.currentType,
+        maxProfitStreak: streak.maxP,
+        maxLoseStreak: streak.maxL,
+        recentPL: limit ? [...safeResults].reverse().slice(0, limit) : [...safeResults].reverse()
+      };
+    };
+
+    function predictAverageOverallFromHistory(historySlice) {
+      if (!Array.isArray(historySlice) || historySlice.length === 0) return null;
+
+      const latestRow = historySlice[historySlice.length - 1];
+      const currentPeriodStr = String(latestRow.period || "").replace(/\D/g, "");
+      if (!currentPeriodStr) return null;
+
+      let nextPeriodStr = "";
+      try {
+        nextPeriodStr = (BigInt(currentPeriodStr) + 1n).toString();
+      } catch {
+        return null;
+      }
+
+      const reversedHistory = historySlice.slice().reverse();
+      const sampleRows = reversedHistory.slice(0, 25);
+
+      let currentType = null;
+      for (let i = 0; i < reversedHistory.length; i++) {
+        const bs = reversedHistory[i].bs;
+        if (!bs) continue;
+        if (currentType === null) currentType = bs;
+        else if (bs !== currentType) break;
+      }
+
+      let maxBig = 0, maxSmall = 0, tempBig = 0, tempSmall = 0, totalBig = 0, totalSmall = 0;
+      for (let i = 0; i < sampleRows.length; i++) {
+        const bs = sampleRows[i].bs;
+        if (bs === "Big") {
+          totalBig++; tempBig++; tempSmall = 0;
+          if (tempBig > maxBig) maxBig = tempBig;
+        } else if (bs === "Small") {
+          totalSmall++; tempSmall++; tempBig = 0;
+          if (tempSmall > maxSmall) maxSmall = tempSmall;
+        }
+      }
+
+      let calculatedTrend = "-";
+      if (totalBig > totalSmall) calculatedTrend = "Big";
+      else if (totalSmall > totalBig) calculatedTrend = "Small";
+      else if (maxBig > maxSmall) calculatedTrend = "Big";
+      else if (maxSmall > maxBig) calculatedTrend = "Small";
+      else calculatedTrend = currentType || "-";
+
+      const conditions = [
+        { key: "Trend", label: "Trend", vote: (calculatedTrend === "Big" || calculatedTrend === "Small") ? calculatedTrend : null },
+        { key: "PN", label: "PN", vote: null },
+        { key: "FN", label: "FN", vote: null },
+        { key: "L5S", label: "L5S", vote: null },
+        { key: "LR", label: "LR", vote: null }
+      ];
+
+      // 4. PN Calculation
+      const latestNum = parseInt(latestRow.number);
+      const latestPeriodLastDigit = parseInt(currentPeriodStr.slice(-1));
+      const nextPeriodLastDigit = parseInt(nextPeriodStr.slice(-1));
+      if (!isNaN(latestNum) && !isNaN(latestPeriodLastDigit) && !isNaN(nextPeriodLastDigit)) {
+        let total = (latestNum + latestPeriodLastDigit) - nextPeriodLastDigit;
+        if (total > 9) total = total - 10;
+        if (total < 0) total = total + 10;
+        conditions[1].vote = (total >= 0 && total <= 4) ? "Small" : "Big";
+      }
+
+      // 5. FN Calculation
+      if (historySlice.length >= 2) {
+        const currRow = historySlice[historySlice.length - 1];
+        const belowRow = historySlice[historySlice.length - 2];
+        const currNum = parseInt(currRow.number);
+        const belowNum = parseInt(belowRow.number);
+        if (!isNaN(currNum) && !isNaN(belowNum)) {
+          const adjustedCurrent = belowNum > currNum ? currNum + 10 : currNum;
+          const futureNum = adjustedCurrent - belowNum;
+          if (futureNum >= 0 && futureNum <= 9) {
+            conditions[2].vote = (futureNum >= 0 && futureNum <= 4) ? "Small" : "Big";
+          }
+        }
+      }
+
+      // 6. L5S Calculation
+      if (historySlice.length >= 5) {
+        const last5Rows = historySlice.slice(-5);
+        const sum = last5Rows.reduce((acc, r) => acc + (parseInt(r.number) || 0), 0);
+        let singleDigit = sum;
+        while (singleDigit > 9) {
+          singleDigit = String(singleDigit).split("").reduce((a, b) => parseInt(a) + parseInt(b), 0);
+        }
+        conditions[3].vote = (singleDigit >= 0 && singleDigit <= 4) ? "Small" : "Big";
+      }
+
+      // 7. LR (Last Reappear - 10th Row Info)
+      if (reversedHistory.length >= 10) {
+        const row10Bs = reversedHistory[9].bs;
+        if (row10Bs === "Big" || row10Bs === "Small") {
+          conditions[4].vote = row10Bs;
+        }
+      }
+
+      const validVotes = conditions.filter(c => c.vote === "Big" || c.vote === "Small");
+      const bigConditions = conditions.filter(c => c.vote === "Big").map(c => c.label);
+      const smallConditions = conditions.filter(c => c.vote === "Small").map(c => c.label);
+
+      const bigCount = bigConditions.length;
+      const smallCount = smallConditions.length;
+
+      let prediction = "Equal";
+      let winningConditions = [];
+      if (bigCount > smallCount) {
+        prediction = "Big";
+        winningConditions = bigConditions;
+      } else if (smallCount > bigCount) {
+        prediction = "Small";
+        winningConditions = smallConditions;
+      }
+
+      return {
+        prediction,
+        bigCount,
+        smallCount,
+        totalVotes: validVotes.length,
+        targetPeriod: nextPeriodStr,
+        conditions,
+        bigConditions,
+        smallConditions,
+        winningConditions
+      };
+    }
+
+    const computeAveragePredictionStats = (rawList) => {
+      const list = rawList.map((item, idx) => normalizeRow(item, idx));
+      if (list.length < 2) return null;
+
+      let seqCounter = 0;
+      const allResults = [], bigResults = [], smallResults = [], matchesLog = [];
+      const comboMap = new Map();
+
+      const strengthStats = {
+        "5/5": { label: "5/5", total: 0, win: 0, lose: 0 },
+        "4/5": { label: "4/5", total: 0, win: 0, lose: 0 },
+        "3/5": { label: "3/5", total: 0, win: 0, lose: 0 }
+      };
+
+      const singleCondStats = {
+        "Trend": { name: "Trend", win: 0, lose: 0, total: 0 },
+        "PN": { name: "PN", win: 0, lose: 0, total: 0 },
+        "FN": { name: "FN", win: 0, lose: 0, total: 0 },
+        "L5S": { name: "L5S", win: 0, lose: 0, total: 0 },
+        "LR": { name: "LR", win: 0, lose: 0, total: 0 }
+      };
+
+      for (let i = 0; i < list.length - 1; i++) {
+        const historySlice = list.slice(0, i + 1);
+        const actualNextRow = list[i + 1];
+        if (!actualNextRow?.bs || !actualNextRow?.period) continue;
+
+        const predObj = predictAverageOverallFromHistory(historySlice);
+        if (!predObj) continue;
+
+        for (const c of predObj.conditions) {
+          if (c.vote === "Big" || c.vote === "Small") {
+            const st = singleCondStats[c.label];
+            if (st) {
+              st.total++;
+              if (c.vote === actualNextRow.bs) st.win++;
+              else st.lose++;
+            }
+          }
+        }
+
+        if (predObj.prediction !== "Big" && predObj.prediction !== "Small") continue;
+
+        const isProfit = predObj.prediction === actualNextRow.bs;
+        const outcome = isProfit ? "P" : "L";
+        allResults.push(outcome);
+
+        if (predObj.prediction === "Big") bigResults.push(outcome);
+        else if (predObj.prediction === "Small") smallResults.push(outcome);
+
+        const ratioKey = `${predObj.winningConditions.length}/5`;
+        if (strengthStats[ratioKey]) {
+          strengthStats[ratioKey].total++;
+          if (isProfit) strengthStats[ratioKey].win++;
+          else strengthStats[ratioKey].lose++;
+        }
+
+        const comboKey = predObj.winningConditions.join(" + ");
+        const comboEntry = comboMap.get(comboKey) || {
+          comboKey,
+          conditionsList: [...predObj.winningConditions],
+          voteRatio: `${predObj.winningConditions.length}/${predObj.totalVotes}`,
+          total: 0,
+          win: 0,
+          lose: 0
+        };
+        comboEntry.total++;
+        if (isProfit) comboEntry.win++;
+        else comboEntry.lose++;
+        comboMap.set(comboKey, comboEntry);
+
+        matchesLog.push({
+          bias: predObj.prediction,
+          period: actualNextRow.period,
+          entrySide: predObj.prediction,
+          matchedCondText: `${predObj.winningConditions.join(", ")} (${predObj.winningConditions.length}/5)`,
+          isWin: isProfit,
+          result: isProfit ? "PROFIT" : "LOSE",
+          orderSeq: ++seqCounter
+        });
+      }
+
+      const liveNext = predictAverageOverallFromHistory(list);
+      const overall = buildBiasBlock(allResults, 100);
+      const combinations = Array.from(comboMap.values()).map(item => ({
+        ...item,
+        winRate: item.total > 0 ? Math.round((item.win / item.total) * 100) : 0
+      }));
+
+      const singleConditionsList = Object.values(singleCondStats).map(item => ({
+        ...item,
+        winRate: item.total > 0 ? Math.round((item.win / item.total) * 100) : 0
+      }));
+
+      const strengthList = ["5/5", "4/5", "3/5"].map(k => {
+        const s = strengthStats[k];
+        return {
+          ...s,
+          winRate: s.total > 0 ? Math.round((s.win / s.total) * 100) : 0
+        };
+      });
+
+      return {
+        totalMatch: overall.total,
+        profitCount: overall.profit,
+        loseCount: overall.lose,
+        currentStreak: overall.currentStreak,
+        currentType: overall.currentType,
+        maxProfitStreak: overall.maxProfitStreak,
+        maxLoseStreak: overall.maxLoseStreak,
+        last100Result: overall.recentPL,
+        bigBias: buildBiasBlock(bigResults, 50),
+        smallBias: buildBiasBlock(smallResults, 50),
+        strengthList,
+        combinations,
+        singleConditionsList,
+        matchesLog: [...matchesLog].sort(comparePeriodDesc),
+        liveNext,
+        updatedAt: new Date().toLocaleTimeString()
+      };
+    };
+
+    /* Rendering */
+    const renderBubbles = (arr) => {
+      if (!Array.isArray(arr) || arr.length === 0) {
+        return `<div class="bubbles-track"><span style="font-size:12px;color:#64748b;">N/A</span></div>`;
+      }
+      return `<div class="bubbles-track">${arr.map(ch => {
+        const isP = ch === "P" || ch === "W";
+        return `<span class="bubble ${isP ? "bubble-p" : "bubble-l"}">${isP ? "P" : "L"}</span>`;
+      }).join("")}</div>`;
+    };
+
+    const getCurrentStreakColor = (obj) => {
+      const latest = obj?.last100Result?.[0] ?? obj?.recentPL?.[0];
+      if (latest === "P" || latest === "W") return "#429e0d";
+      if (latest === "L") return "#ff1919";
+      return "#1d63ed";
+    };
+
+    const formatStreakHtml = (obj) => {
+      const cur = obj?.currentStreak ?? "0x";
+      const maxP = obj?.maxProfitStreak ?? 0;
+      const maxL = obj?.maxLoseStreak ?? 0;
+      return `<span style="color:${getCurrentStreakColor(obj)};font-weight:700;">${cur}</span> (<span class="num-green">${maxP}x P</span> || <span class="num-red">${maxL}x L</span>)`;
+    };
+
+    const renderAll = () => {
+      document.getElementById("loadedRowsCount").innerText = gameData.length.toLocaleString();
+      document.getElementById("lastUpdatedText").innerText = appState.latestData?.updatedAt
+        ? `Updated: ${appState.latestData.updatedAt}`
+        : "Waiting for data...";
+
+      const info = appState.latestData || {
+        totalMatch: 0, profitCount: 0, loseCount: 0, currentStreak: "0x",
+        maxProfitStreak: 0, maxLoseStreak: 0, last100Result: [],
+        bigBias: { total: 0, profit: 0, lose: 0, currentStreak: "0x", maxProfitStreak: 0, maxLoseStreak: 0, recentPL: [] },
+        smallBias: { total: 0, profit: 0, lose: 0, currentStreak: "0x", maxProfitStreak: 0, maxLoseStreak: 0, recentPL: [] },
+        strengthList: [
+          { label: "5/5", total: 0, win: 0, lose: 0, winRate: 0 },
+          { label: "4/5", total: 0, win: 0, lose: 0, winRate: 0 },
+          { label: "3/5", total: 0, win: 0, lose: 0, winRate: 0 }
+        ],
+        combinations: [],
+        singleConditionsList: [],
+        matchesLog: [],
+        liveNext: null
+      };
+
+      const nextPeriodEl = document.getElementById("nextPeriodLabel");
+      const livePillEl = document.getElementById("liveNextPredictionPill");
+      const breakdownEl = document.getElementById("liveVotesBreakdown");
+
+      if (info.liveNext) {
+        nextPeriodEl.textContent = info.liveNext.targetPeriod || "----";
+        livePillEl.className = "live-signal-pill";
+        if (info.liveNext.prediction === "Big") {
+          livePillEl.classList.add("big");
+          livePillEl.textContent = `Big (${info.liveNext.bigCount}/5) • ${info.liveNext.bigConditions.join(", ")}`;
+        } else if (info.liveNext.prediction === "Small") {
+          livePillEl.classList.add("small");
+          livePillEl.textContent = `Small (${info.liveNext.smallCount}/5) • ${info.liveNext.smallConditions.join(", ")}`;
+        } else {
+          livePillEl.classList.add("equal");
+          livePillEl.textContent = `Equal (${info.liveNext.bigCount}B / ${info.liveNext.smallCount}S)`;
+        }
+
+        breakdownEl.innerHTML = info.liveNext.conditions.map(c => {
+          const cls = c.vote === "Big" ? "vote-big" : (c.vote === "Small" ? "vote-small" : "vote-none");
+          return `
+            <div class="vote-chip ${cls}">
+              <span class="vote-chip-name">${c.label}</span>
+              <span class="vote-chip-val">${c.vote || "N/A"}</span>
+            </div>
+          `;
+        }).join("");
+      } else {
+        nextPeriodEl.textContent = "----";
+        livePillEl.className = "live-signal-pill";
+        livePillEl.textContent = "Waiting...";
+        breakdownEl.innerHTML = "";
+      }
+
+      const big = info.bigBias || {}, small = info.smallBias || {};
+      const bigTotal = big.total ?? ((big.profit ?? 0) + (big.lose ?? 0));
+      const smallTotal = small.total ?? ((small.profit ?? 0) + (small.lose ?? 0));
+
+      const container = document.getElementById("cardsContainer");
+      container.innerHTML = `
+        <div class="strategy-card">
+          <div class="card-floating-title">Overall Statistics Entry Avg Strategy</div>
+          <div class="card-top-body">
+            <div class="top-summary-line">
+              <span>Total Match: <span class="num-blue">${info.totalMatch ?? 0}</span></span>
+              <span>Profit: <span class="num-green">${info.profitCount ?? 0}</span> || Lose: <span class="num-red">${info.loseCount ?? 0}</span></span>
+              <span>Streak: ${formatStreakHtml(info)}</span>
+            </div>
+            <div class="sub-label">Last 100 Result:</div>
+            ${renderBubbles(info.last100Result)}
+          </div>
+          <div class="bias-split">
+            <div class="bias-panel">
+              <div class="bias-floating-title">Big Bias</div>
+              <div class="bias-single-line">
+                <span>M: <span class="num-blue">${bigTotal}</span></span>
+                <span>P: <span class="num-green">${big.profit ?? 0}</span> || L: <span class="num-red">${big.lose ?? 0}</span></span>
+                <span>S: ${formatStreakHtml(big)}</span>
+              </div>
+              <div class="bias-sub-label">Last 50 Result:</div>
+              ${renderBubbles(big.recentPL)}
+            </div>
+            <div class="bias-panel">
+              <div class="bias-floating-title">Small Bias</div>
+              <div class="bias-single-line">
+                <span>M: <span class="num-blue">${smallTotal}</span></span>
+                <span>P: <span class="num-green">${small.profit ?? 0}</span> || L: <span class="num-red">${small.lose ?? 0}</span></span>
+                <span>S: ${formatStreakHtml(small)}</span>
+              </div>
+              <div class="bias-sub-label">Last 50 Result:</div>
+              ${renderBubbles(small.recentPL)}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const strengthGrid = document.getElementById("strengthGrid");
+      strengthGrid.innerHTML = (info.strengthList || []).map(s => `
+        <div class="strength-box">
+          <div class="strength-box-header">
+            <span>Signal ${s.label}</span>
+            <span style="color:${s.winRate >= 50 ? '#429e0d' : '#ff1919'};">${s.winRate}%</span>
+          </div>
+          <div class="strength-stat-row">
+            <span>Total Match:</span>
+            <span class="num-blue">${s.total}</span>
+          </div>
+          <div class="strength-stat-row">
+            <span>Win: <span class="num-green">${s.win}</span></span>
+            <span>Lose: <span class="num-red">${s.lose}</span></span>
+          </div>
+        </div>
+      `).join("");
+
+      const comboTabsRow = document.getElementById("comboTabsRow");
+      const comboTabs = [
+        { key: "MostWin", label: "🏆 Most Profit (Win)" },
+        { key: "MostLose", label: "⚠️ Most Lose" },
+        { key: "BestRate", label: "📈 Highest Win %" },
+        { key: "SingleCond", label: "🎯 Individual 5 Conditions" }
+      ];
+      if (!comboTabs.some(t => t.key === appState.comboSortTab)) {
+        appState.comboSortTab = "MostWin";
+      }
+
+      comboTabsRow.innerHTML = comboTabs.map(t => `
+        <button class="combo-tab-btn ${appState.comboSortTab === t.key ? "active" : ""}" data-combotab="${t.key}" type="button">
+          ${t.label}
+        </button>
+      `).join("");
+
+      comboTabsRow.querySelectorAll(".combo-tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          saveState({ comboSortTab: btn.dataset.combotab });
+          renderAll();
+        });
+      });
+
+      const comboContainer = document.getElementById("comboTableContainer");
+      if (appState.comboSortTab === "SingleCond") {
+        const singleList = [...(info.singleConditionsList || [])].sort((a, b) => b.winRate - a.winRate || b.win - a.win);
+        if (!singleList.length) {
+          comboContainer.innerHTML = `<div style="padding:8px;color:#64748b;">No data available yet.</div>`;
+        } else {
+          comboContainer.innerHTML = `
+            <div class="combo-head-row">
+              <span>Condition Name</span>
+              <span class="combo-col-center">Match</span>
+              <span class="combo-col-center">Profit</span>
+              <span class="combo-col-center">Lose</span>
+              <span class="combo-col-right">Win %</span>
+            </div>
+            ${singleList.map(c => `
+              <div class="combo-data-row">
+                <div><span class="cond-tag">${c.name}</span></div>
+                <span class="combo-col-center num-blue">${c.total}</span>
+                <span class="combo-col-center num-green">${c.win}</span>
+                <span class="combo-col-center num-red">${c.lose}</span>
+                <span class="combo-col-right" style="color:${c.winRate >= 50 ? '#429e0d' : '#ff1919'};font-weight:800;">${c.winRate}%</span>
+              </div>
+            `).join("")}
+          `;
+        }
+      } else {
+        let sortedCombos = [...(info.combinations || [])];
+        if (appState.comboSortTab === "MostWin") {
+          sortedCombos.sort((a, b) => b.win - a.win || b.winRate - a.winRate);
+        } else if (appState.comboSortTab === "MostLose") {
+          sortedCombos.sort((a, b) => b.lose - a.lose || a.winRate - b.winRate);
+        } else if (appState.comboSortTab === "BestRate") {
+          sortedCombos.sort((a, b) => b.winRate - a.winRate || b.win - a.win);
+        }
+
+        if (!sortedCombos.length) {
+          comboContainer.innerHTML = `<div style="padding:8px;color:#64748b;">No combination data available yet.</div>`;
+        } else {
+          comboContainer.innerHTML = `
+            <div class="combo-head-row">
+              <span>Matched Conditions</span>
+              <span class="combo-col-center">Match</span>
+              <span class="combo-col-center">Profit</span>
+              <span class="combo-col-center">Lose</span>
+              <span class="combo-col-right">Win %</span>
+            </div>
+            ${sortedCombos.map(item => `
+              <div class="combo-data-row">
+                <div class="combo-tags">
+                  ${item.conditionsList.map(cname => `<span class="cond-tag">${cname}</span>`).join("")}
+                </div>
+                <span class="combo-col-center num-blue">${item.total}</span>
+                <span class="combo-col-center num-green">${item.win}</span>
+                <span class="combo-col-center num-red">${item.lose}</span>
+                <span class="combo-col-right" style="color:${item.winRate >= 50 ? '#429e0d' : '#ff1919'};font-weight:800;">${item.winRate}%</span>
+              </div>
+            `).join("")}
+          `;
+        }
+      }
+
+      // Tabs for Recent Match (All, Big Bias, Small Bias)
+      const tabsRow = document.getElementById("tabsRow");
+      const availableTabs = ["All", "Big", "Small"];
+      if (!availableTabs.includes(appState.recentTab)) appState.recentTab = "All";
+
+      tabsRow.innerHTML = availableTabs.map(tabKey => `
+        <button class="tab-item ${appState.recentTab === tabKey ? "active" : ""}" data-tab="${tabKey}" type="button" role="tab">
+          ${tabKey === "All" ? "All" : `${tabKey} Bias`}
+        </button>
+      `).join("");
+
+      tabsRow.querySelectorAll(".tab-item").forEach(tab => {
+        tab.addEventListener("click", () => {
+          saveState({ recentTab: tab.dataset.tab });
+          renderAll();
+        });
+      });
+
+      const listEl = document.getElementById("recentList");
+      let rows = info.matchesLog || [];
+      if (appState.recentTab === "Big") {
+        rows = rows.filter(m => m.bias === "Big");
+      } else if (appState.recentTab === "Small") {
+        rows = rows.filter(m => m.bias === "Small");
+      }
+
+      document.getElementById("recentCountBadge").innerText = `${rows.length.toLocaleString()} Matches`;
+
+      if (!rows.length) {
+        listEl.innerHTML = `<div class="match-row"><span>No matches found.</span><span>-</span><span>-</span><span class="col-right">-</span></div>`;
+      } else {
+        // Limitless rendering of all loaded matches in recentList
+        listEl.innerHTML = rows.map(m => {
+          const isP = m.result === "PROFIT" || m.isWin === true;
+          return `
+            <div class="match-row ${isP ? "profit" : "lose"}">
+              <span>${m.bias || "Avg"}</span>
+              <span>${m.period || "-"}</span>
+              <span title="${m.matchedCondText || ''}">${m.matchedCondText || "-"}</span>
+              <span class="col-right"><span class="badge-res ${isP ? "badge-p" : "badge-l"}">${isP ? "Profit" : "Lose"}</span></span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const loadMoreBtn = document.getElementById("loadMoreBtn");
+      loadMoreBtn.disabled = !hasMore || isLoading;
+      loadMoreBtn.innerText = !hasMore
+        ? "No More History"
+        : (isLoading ? "⏳ Loading..." : "⬇ Load More History (100)");
+    };
+
+    const refreshPredictionFromGameData = () => {
+      appState.latestData = computeAveragePredictionStats(gameData);
+      renderAll();
+    };
+
+    async function fetchSupabaseRows(page = 0) {
+      if (isLoading || !hasMore) return;
+      isLoading = true;
+      renderAll();
+
+      const from = page * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+
+      try {
+        const { data, error } = await _supabase
+          .from('wingo_results')
+          .select('*')
+          .order('period', { ascending: false })
+          .range(from, to);
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          const existingPeriods = new Set(gameData.map(r => String(r.period)));
+          const newUnique = data.filter(r => !existingPeriods.has(String(r.period)));
+          gameData = [...gameData, ...newUnique].sort((a, b) => parsePeriodBigInt(a.period) > parsePeriodBigInt(b.period) ? 1 : -1);
+          currentPage++;
+          refreshPredictionFromGameData();
+        } else {
+          hasMore = false;
+        }
+      } catch (err) {
+        console.error("Supabase fetch error:", err);
+      } finally {
+        isLoading = false;
+        renderAll();
+      }
+    }
+
+    async function fetchDirectApiRealtimeData() {
+      try {
+        const liveUrl = window.location.origin + '/?live=1&t=' + Date.now();
+        const fallbackUrl = `https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json?pageSize=15&pageNo=1&ts=${Date.now()}`;
+
+        let res;
+        try {
+          res = await fetch(liveUrl);
+          const ct = res.headers.get("content-type");
+          if (!res.ok || (ct && ct.includes("text/html"))) throw new Error("HTML instead of JSON");
+        } catch {
+          res = await fetch(fallbackUrl);
+        }
+
+        if (!res.ok) return;
+        const json = await res.json();
+        const list = json?.data?.list || [];
+        if (!list.length) return;
+
+        let added = false;
+        for (const item of list) {
+          const num = Number(item.number);
+          const periodStr = String(item.issueNumber);
+          if (!gameData.some(r => String(r.period) === periodStr)) {
+            gameData.push({
+              period: periodStr,
+              number: String(num),
+              bigSmall: num >= 5 ? "Big" : "Small"
+            });
+            added = true;
+          }
+        }
+
+        if (added) {
+          gameData.sort((a, b) => parsePeriodBigInt(a.period) > parsePeriodBigInt(b.period) ? 1 : -1);
+          refreshPredictionFromGameData();
+        }
+      } catch {}
+    }
+
+    function startRealtimeListeners() {
+      _supabase
+        .channel('wingo-prediction-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'wingo_results' }, async () => {
+          await fetchDirectApiRealtimeData();
+        })
+        .subscribe();
+
+      setInterval(() => {
+        updateRealtimeTimer();
+        const sec = new Date().getSeconds();
+        const rem = 30 - (sec % 30);
+        if (rem === 0 || rem === 1 || rem === 29) {
+          fetchDirectApiRealtimeData();
+        }
+      }, 1000);
+    }
+
+    document.getElementById("loadMoreBtn").addEventListener("click", () => {
+      fetchSupabaseRows(currentPage);
+    });
+
+    loadSavedState();
+    updateRealtimeTimer();
+    renderAll();
+
+    (async () => {
+      await fetchSupabaseRows(0);
+      await fetchDirectApiRealtimeData();
+      startRealtimeListeners();
+    })();
+  </script>
+</body>
+</html>

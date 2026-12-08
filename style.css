@@ -80,6 +80,15 @@ body {
 	user-select: none;
 }
 
+#timerDisplay.timer-urgent {
+    color: #ff1919 !important;
+}
+
+@keyframes timerPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.05); }
+}
+
 .top-right-controls {
     display: grid;
     grid-template-columns: 1fr 1fr;
