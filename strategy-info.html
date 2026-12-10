@@ -495,8 +495,6 @@
       opacity: 0.55;
       cursor: not-allowed;
     }
-
-
   </style>
 </head>
 <body>
@@ -710,7 +708,7 @@
           last50Result: overall.recentPL,
           bigBias: buildBiasBlock(bigResults, 50),
           smallBias: buildBiasBlock(smallResults, 50),
-          matchesLog: [...matchesLog].sort(comparePeriodDesc).slice(0, 50)
+          matchesLog: [...matchesLog].sort(comparePeriodDesc)
         };
       };
 
@@ -771,7 +769,7 @@
           last50Result: overall.recentPL,
           bigBias: buildBiasBlock(bigResults, 50),
           smallBias: buildBiasBlock(smallResults, 50),
-          matchesLog: [...matchesLog].sort(comparePeriodDesc).slice(0, 50)
+          matchesLog: [...matchesLog].sort(comparePeriodDesc)
         };
       };
 
@@ -822,7 +820,7 @@
           last50Result: overall.recentPL,
           bigBias: buildBiasBlock(bigResults, 50),
           smallBias: buildBiasBlock(smallResults, 50),
-          matchesLog: [...matchesLog].sort(comparePeriodDesc).slice(0, 50)
+          matchesLog: [...matchesLog].sort(comparePeriodDesc)
         };
       };
 
@@ -900,7 +898,7 @@
           pattern: `${st.count}x ${st.tag}`,
           streakOnly: true,
           orderSeq: ++seqCounter
-        })).sort(comparePeriodDesc).slice(0, 50);
+        })).sort(comparePeriodDesc);
 
         return {
           strategy: "Momentum Streak",
@@ -923,7 +921,7 @@
           "3 same colors": scInfo,
           "Momentum Streak": msInfo
         },
-        allRecentMatches: [...zzInfo.matchesLog, ...dblInfo.matchesLog, ...scInfo.matchesLog, ...msInfo.matchesLog].sort(comparePeriodDesc).slice(0, 100),
+        allRecentMatches: [...zzInfo.matchesLog, ...dblInfo.matchesLog, ...scInfo.matchesLog, ...msInfo.matchesLog].sort(comparePeriodDesc),
         updatedAt: new Date().toLocaleTimeString()
       };
     };
@@ -1133,9 +1131,9 @@
         const merged = [];
         for (const sName of allowedSet) merged.push(...(strategiesMap[sName]?.matchesLog || []));
         const pool = merged.length ? merged : (appState.latestData?.allRecentMatches || []).filter(m => allowedSet.has(m.strategy));
-        rows = [...pool].sort(comparePeriodDesc).slice(0, 100);
+        rows = [...pool].sort(comparePeriodDesc);
       } else {
-        rows = [...(strategiesMap[appState.recentTab]?.matchesLog || [])].sort(comparePeriodDesc).slice(0, 50);
+        rows = [...(strategiesMap[appState.recentTab]?.matchesLog || [])].sort(comparePeriodDesc);
       }
 
       if (!rows.length) {
