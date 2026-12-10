@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Full Database Strategy Backtest - WingoView</title>
+  <link rel="icon" type="image/x-icon" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbzZnjuLOeSxOqARJTCN5Rc-Mr-XLaTs2ErW5t95zUl_0bqrVPZBdEW8A&s=10" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
@@ -270,6 +271,11 @@
     }
     .freq-table tr:last-child td { border-bottom: none; }
     .freq-table tr:hover td { background: #f1f5f9; }
+    .freq-table tr.freq-total-row td {
+      background: #f8fafc;
+      font-weight: 700;
+      border-top: 1.5px solid #cbd5e1;
+    }
     .num-col { text-align: right !important; }
 
     .max-period-box {
@@ -641,10 +647,17 @@
         .join('');
 
       const rowsHtml = [];
+      const tagTotals = {};
+      tags.forEach(t => { tagTotals[t] = 0; });
+
       for (let len = 4; len <= bucket.maxCount; len++) {
         const entry = bucket.byLength[len] || { total: 0, byTag: {} };
         const tagCells = tags
-          .map(t => `<td class="num-col">${(entry.byTag[t] || 0).toLocaleString()}</td>`)
+          .map(t => {
+            const val = entry.byTag[t] || 0;
+            tagTotals[t] += val;
+            return `<td class="num-col">${val.toLocaleString()}</td>`;
+          })
           .join('');
 
         rowsHtml.push(`
@@ -655,6 +668,18 @@
           </tr>
         `);
       }
+
+      const totalTagCells = tags
+        .map(t => `<td class="num-col" style="color:${getDynamicColor(t)};">${tagTotals[t].toLocaleString()}</td>`)
+        .join('');
+
+      rowsHtml.push(`
+        <tr class="freq-total-row">
+          <td class="blue">Total</td>
+          <td class="num-col">${bucket.total.toLocaleString()}</td>
+          ${totalTagCells}
+        </tr>
+      `);
 
       return `
         <div class="freq-subcard">
@@ -987,7 +1012,7 @@
               if (isBSB || isSBS) {
                 const win = (isBSB && r4.bs === 'Small') || (isSBS && r4.bs === 'Big');
                 pushPL(stObj.zigzag.all, win);
-                if (isBSB) pushPL(stObj.zigzag.big, win);
+                if (isSBS) pushPL(stObj.zigzag.big, win);
                 else pushPL(stObj.zigzag.small, win);
               }
             }
@@ -995,11 +1020,13 @@
             if (doubleSkipRemaining > 0) {
               doubleSkipRemaining--;
             } else if (r1.bs && r2.bs && r3.bs && r4.bs) {
-              const opp = r1.bs === 'Big' ? 'Small' : 'Big';
-              if (r1.bs === r2.bs && r3.bs === opp) {
-                const win = r4.bs === opp;
+              const isSBS = r1.bs === 'Small' && r2.bs === 'Small' && r3.bs === 'Big';
+              const isBSB = r1.bs === 'Big' && r2.bs === 'Big' && r3.bs === 'Small';
+              if (isSBS || isBSB) {
+                const expectedSide = isSBS ? 'Big' : 'Small';
+                const win = r4.bs === expectedSide;
                 pushPL(stObj.double.all, win);
-                if (r1.bs === 'Big') pushPL(stObj.double.big, win);
+                if (isSBS) pushPL(stObj.double.big, win);
                 else pushPL(stObj.double.small, win);
                 doubleSkipRemaining = win ? 2 : 1;
               }

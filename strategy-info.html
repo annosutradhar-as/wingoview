@@ -423,7 +423,7 @@
       gap: 6px;
     }
     .recent-list {
-      max-height: 260px;
+      max-height: 360px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -684,7 +684,7 @@
           const isProfit = (isBSB && r4.bs === "Small") || (isSBS && r4.bs === "Big");
           const outcome = isProfit ? "P" : "L";
           allResults.push(outcome);
-          if (isBSB) bigResults.push(outcome); else smallResults.push(outcome);
+          if (isSBS) bigResults.push(outcome); else smallResults.push(outcome);
           matchesLog.push({
             strategy: "ZigZag",
             period: r4.period,
@@ -718,16 +718,18 @@
         while (i <= list.length - 4) {
           const r1 = list[i], r2 = list[i + 1], r3 = list[i + 2], r4 = list[i + 3];
           if (!r1.bs || !r2.bs || !r3.bs || !r4.bs || !r4.period) { i++; continue; }
-          const isPairSame = (r1.bs === r2.bs);
-          const oppositeSide = r1.bs === "Big" ? "Small" : "Big";
-          if (!(isPairSame && r3.bs === oppositeSide)) { i++; continue; }
+          const isSBS = (r1.bs === "Small" && r2.bs === "Small" && r3.bs === "Big");
+          const isBSB = (r1.bs === "Big" && r2.bs === "Big" && r3.bs === "Small");
+          if (!isSBS && !isBSB) { i++; continue; }
+          const expectedSide = isSBS ? "Big" : "Small";
+          const bias = isSBS ? "Big" : "Small";
           const entryIdx = i + 3;
-          const isProfit = (r4.bs === oppositeSide);
-          signals.push({ bias: r1.bs, oppositeSide, entry: r4, isProfit });
+          const isProfit = (r4.bs === expectedSide);
+          signals.push({ bias, expectedSide, entry: r4, isProfit });
           if (!isProfit) { i = entryIdx; continue; }
           let cursor = entryIdx + 1;
-          if (cursor < list.length && list[cursor].bs === oppositeSide) {
-            while (cursor < list.length && list[cursor].bs === oppositeSide) cursor++;
+          if (cursor < list.length && list[cursor].bs === expectedSide) {
+            while (cursor < list.length && list[cursor].bs === expectedSide) cursor++;
             i = cursor;
             continue;
           }
@@ -749,8 +751,8 @@
           matchesLog.push({
             strategy: "Double",
             period: sig.entry.period,
-            entrySide: sig.oppositeSide,
-            pattern: `${sig.bias[0]}-${sig.bias[0]}-${sig.oppositeSide[0]}->${sig.entry.bs}`,
+            entrySide: sig.expectedSide,
+            pattern: `${sig.bias === "Big" ? "S-S-B" : "B-B-S"}->${sig.entry.bs}`,
             isWin: sig.isProfit,
             result: sig.isProfit ? "PROFIT" : "LOSE",
             orderSeq: ++seqCounter
