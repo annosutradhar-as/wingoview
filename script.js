@@ -1,6 +1,169 @@
 document.addEventListener("DOMContentLoaded", () => {
 
 // ==========================================
+// RIGHT-SIDE NETWORK STATUS TOAST (BLACK / #2563EB)
+// ==========================================
+let networkToastHideTimer = null;
+
+function ensureNetworkToastElement() {
+    let toast = document.getElementById("wingoNetworkToast");
+    if (toast) return toast;
+
+    toast = document.createElement("div");
+    toast.id = "wingoNetworkToast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+
+    toast.style.cssText = [
+        "position: fixed",
+        "right: 16px",
+        "bottom: 16px",
+        "z-index: 9999",
+        "display: none",
+        "align-items: center",
+        "gap: 10px",
+        "max-width: 310px",
+        "padding: 10px 14px",
+        "background: #0f172a",
+        "color: #ffffff",
+        "border: 1px solid #334155",
+        "border-left: 4px solid #64748b",
+        "border-radius: 8px",
+        "box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35)",
+        "font-family: system-ui, -apple-system, sans-serif",
+        "font-size: 12.5px",
+        "font-weight: 500",
+        "line-height: 1.4",
+        "opacity: 0",
+        "transform: translateY(8px)",
+        "transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease"
+    ].join(";");
+
+    const dot = document.createElement("span");
+    dot.id = "wingoNetworkToastDot";
+    dot.style.cssText = [
+        "width: 8px",
+        "height: 8px",
+        "border-radius: 50%",
+        "background: #94a3b8",
+        "box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.25)",
+        "flex-shrink: 0"
+    ].join(";");
+
+    const msg = document.createElement("span");
+    msg.id = "wingoNetworkToastMsg";
+    msg.style.cssText = "flex: 1;";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.id = "wingoNetworkToastClose";
+    closeBtn.type = "button";
+    closeBtn.innerText = "✕";
+    closeBtn.setAttribute("aria-label", "Close");
+    closeBtn.style.cssText = [
+        "background: transparent",
+        "border: none",
+        "color: #cbd5e1",
+        "cursor: pointer",
+        "font-size: 12px",
+        "padding: 0 2px",
+        "line-height: 1"
+    ].join(";");
+
+    closeBtn.addEventListener("click", () => hideNetworkToast());
+
+    toast.appendChild(dot);
+    toast.appendChild(msg);
+    toast.appendChild(closeBtn);
+    document.body.appendChild(toast);
+
+    return toast;
+}
+
+function showNetworkToast(message, type = "offline", autoHideMs = 0) {
+    const toast = ensureNetworkToastElement();
+    const msgEl = document.getElementById("wingoNetworkToastMsg");
+    const dotEl = document.getElementById("wingoNetworkToastDot");
+    const closeEl = document.getElementById("wingoNetworkToastClose");
+
+    if (msgEl) msgEl.innerText = message;
+
+    // অফলাইন হলে কালো, অনলাইন হলে নীল (#2563eb) থিম
+    if (type === "online") {
+        toast.style.background = "#2563eb";
+        toast.style.border = "1px solid #1d4ed8";
+        toast.style.borderLeft = "4px solid #93c5fd";
+        toast.style.boxShadow = "0 8px 20px rgba(37, 99, 235, 0.35)";
+        if (dotEl) {
+            dotEl.style.background = "#ffffff";
+            dotEl.style.boxShadow = "0 0 0 3px rgba(255, 255, 255, 0.28)";
+        }
+        if (closeEl) closeEl.style.color = "#dbeafe";
+    } else {
+        toast.style.background = "#090d16";
+        toast.style.border = "1px solid #1e293b";
+        toast.style.borderLeft = "4px solid #475569";
+        toast.style.boxShadow = "0 8px 20px rgba(0, 0, 0, 0.45)";
+        if (dotEl) {
+            dotEl.style.background = "#94a3b8";
+            dotEl.style.boxShadow = "0 0 0 3px rgba(148, 163, 184, 0.22)";
+        }
+        if (closeEl) closeEl.style.color = "#94a3b8";
+    }
+
+    if (networkToastHideTimer) {
+        clearTimeout(networkToastHideTimer);
+        networkToastHideTimer = null;
+    }
+
+    toast.style.display = "flex";
+    requestAnimationFrame(() => {
+        toast.style.opacity = "1";
+        toast.style.transform = "translateY(0)";
+    });
+
+    if (autoHideMs > 0) {
+        networkToastHideTimer = setTimeout(() => {
+            hideNetworkToast();
+        }, autoHideMs);
+    }
+}
+
+function hideNetworkToast() {
+    const toast = document.getElementById("wingoNetworkToast");
+    if (!toast) return;
+
+    if (networkToastHideTimer) {
+        clearTimeout(networkToastHideTimer);
+        networkToastHideTimer = null;
+    }
+
+    toast.style.opacity = "0";
+    toast.style.transform = "translateY(8px)";
+    setTimeout(() => {
+        if (toast.style.opacity === "0") {
+            toast.style.display = "none";
+        }
+    }, 200);
+}
+
+function initNetworkToastListeners() {
+    if (!navigator.onLine) {
+        showNetworkToast("No internet connection. Live updates paused.", "offline");
+    }
+
+    window.addEventListener("offline", () => {
+        showNetworkToast("You're offline. Please check your connection.", "offline");
+    });
+
+    window.addEventListener("online", () => {
+        showNetworkToast("Back online. Syncing live data...", "online", 2500);
+        if (typeof fetchDirectApiRealtimeData === "function") {
+            fetchDirectApiRealtimeData();
+        }
+    });
+}
+
+// ==========================================
 // SUPABASE & REALTIME API CONFIGURATION
 // ==========================================
 const SUPABASE_URL = 'https://uyiqnufwstoxjipkefob.supabase.co';
@@ -84,12 +247,14 @@ async function fetchSupabaseRows(page = 0) {
             }
             window.wingoGameData = gameData;
             currentPage++;
+            hideNetworkToast();
             updateDashboard();
         } else {
             hasMore = false;
         }
     } catch (err) {
         console.error("❌ Supabase infinite fetch error:", err);
+        showNetworkToast("Poor connection. Unable to reach server.", "offline");
     } finally {
         isLoading = false;
         showLoadingIndicator(false);
@@ -116,7 +281,10 @@ async function fetchDirectApiRealtimeData() {
             res = await fetch(fallbackUrl);
         }
 
-        if (!res.ok) return;
+        if (!res.ok) {
+            showNetworkToast("Connection unstable. Retrying data sync...", "offline");
+            return;
+        }
 
         const json = await res.json();
         const list = json && json.data && json.data.list ? json.data.list : [];
@@ -148,6 +316,8 @@ async function fetchDirectApiRealtimeData() {
             }
         });
 
+        hideNetworkToast();
+
         if (hasNewRow) {
             gameData.sort((a, b) => BigInt(a.period) > BigInt(b.period) ? 1 : -1);
             window.wingoGameData = gameData;
@@ -156,6 +326,7 @@ async function fetchDirectApiRealtimeData() {
 
     } catch (err) {
         console.warn("Direct Realtime fetch skipped/error:", err);
+        showNetworkToast("Connection lost or weak. Data update delayed.", "offline");
     }
 }
 
@@ -234,6 +405,7 @@ function showLoadingIndicator(show) {
 
 // পেজ শুরু হওয়ার ইনিশিয়ালাইজেশন
 async function initEngine() {
+    initNetworkToastListeners();
     await fetchSupabaseRows(0);
     await fetchDirectApiRealtimeData();
 
